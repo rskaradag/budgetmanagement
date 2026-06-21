@@ -531,7 +531,7 @@ const TYPE_MAP = {'Nakit':'Cash','Fon':'Fund','Hisse':'Stock','Altın':'Gold','G
 const CAT_MAP  = {'Market':'Grocery','Fatura':'Utility','Sigorta':'Insurance','Ulaşım':'Transport','İnşaat Ekstra':'Construction','Diğer':'Other'};
 const PERSON_MAP = {'Ben':'Me','Eşim':'Spouse'};
 
-const SEED_VERSION = 4;
+const SEED_VERSION = 5;
 const _cfg = window.BUDGET_CONFIG || {};
 const SEED_ASSETS    = (_cfg.assets   ||[]).map(a=>({...a}));
 const SEED_INCOME    = (_cfg.income   ||[]).map(i=>({...i}));
@@ -588,6 +588,18 @@ function loadState(){
       const eNames=new Set(s.expenses.map(e=>e.name.toLowerCase()));
       SEED_EXPENSES.forEach(seed=>{ if(!eNames.has(seed.name.toLowerCase())) s.expenses.push({...seed,id:Date.now()+Math.random()*1000|0}); });
       if(!s.mortgage.current.amount) s.mortgage.current.amount=SEED_MORTGAGE.amount;
+
+      // v5: sync purchasePrice and symbol from seed (corrected average costs)
+      if(saved < 5){
+        SEED_ASSETS.forEach(seed=>{
+          const a=s.assets.find(x=>x.name.toLowerCase()===seed.name.toLowerCase());
+          if(a){
+            if(seed.purchasePrice) a.purchasePrice=seed.purchasePrice;
+            if(seed.symbol)        a.symbol=seed.symbol;
+          }
+        });
+      }
+
       s.settings.seedVersion=SEED_VERSION;
     }
     return s;
@@ -742,8 +754,16 @@ async function fetchAssetPrice(id){
   const a=state.assets.find(x=>x.id===id); if(!a) return;
   try{
     let price=null;
-    if(a.type==='Gold')        price=await fetchGoldGramTRY();
-    else if(a.type==='Silver') price=await fetchSilverGramTRY();
+    if(a.type==='Gold') price=await fetchGoldGramTRY();
+    else if(a.type==='Silver'){
+      if(a.symbol){ // BIST-listed silver cert (e.g. GMS.IS) → Twelve Data
+        const key=state.settings.apiKey; if(!key){alert(t('alert_no_api_key'));return;}
+        const res=await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(a.symbol)}&apikey=${encodeURIComponent(key)}`);
+        const d=await res.json();
+        if(d?.price&&!isNaN(+d.price)) price=+d.price;
+        else throw new Error(d?.message||'price unavailable');
+      } else price=await fetchSilverGramTRY();
+    }
     else if(a.type==='Fund'&&a.symbol) price=await fetchTEFASPrice(a.symbol);
     else {
       if(!a.symbol){alert(t('alert_no_symbol'));return;}
@@ -773,9 +793,16 @@ async function fetchAllPrices(btn){
     if(a.currency!=='TRY') continue;
     let price=null;
     try{
-      if(a.type==='Gold'&&goldTRY!==null)     price=goldTRY;
-      else if(a.type==='Silver'&&silverTRY!==null) price=silverTRY;
-      else if(a.type==='Fund'&&a.symbol)      price=await fetchTEFASPrice(a.symbol);
+      if(a.type==='Gold'&&goldTRY!==null) price=goldTRY;
+      else if(a.type==='Silver'){
+        if(a.symbol&&state.settings.apiKey){ // BIST silver cert
+          const res=await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(a.symbol)}&apikey=${encodeURIComponent(state.settings.apiKey)}`);
+          const d=await res.json();
+          if(d?.price&&!isNaN(+d.price)) price=+d.price;
+          else throw new Error(d?.message||'price unavailable');
+        } else if(silverTRY!==null) price=silverTRY;
+      }
+      else if(a.type==='Fund'&&a.symbol) price=await fetchTEFASPrice(a.symbol);
     }catch(e){errors.push((a.symbol||a.name)+': '+e.message);}
     if(price!==null){
       a.unitPrice=price;
