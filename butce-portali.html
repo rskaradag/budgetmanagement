@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Management</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<style>
+  :root{
+    --bg:#0f172a; --panel:#1a2438; --panel2:#212d47; --border:#2c3a5c;
+    --text:#e8edf7; --muted:#93a3c2; --accent:#4f7cff; --accent2:#22c55e;
+    --warn:#f59e0b; --danger:#ef4444; --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+    background:linear-gradient(160deg,#0b1120,#121a2e 40%,#0f172a); color:var(--text); min-height:100vh;
+  }
+  header{
+    padding:24px 32px 16px; border-bottom:1px solid var(--border);
+    display:flex; justify-content:space-between; align-items:flex-end; flex-wrap:wrap; gap:12px;
+  }
+  header h1{margin:0; font-size:22px; font-weight:700;}
+  header p{margin:4px 0 0; color:var(--muted); font-size:13px;}
+  .top-actions button{margin-left:8px;}
+  nav{display:flex; gap:6px; padding:14px 32px 0; flex-wrap:wrap; border-bottom:1px solid var(--border);}
+  nav button{
+    background:transparent; border:none; color:var(--muted); padding:10px 16px; font-size:14px;
+    cursor:pointer; border-radius:10px 10px 0 0; font-weight:600;
+  }
+  nav button.active{ background:var(--panel); color:var(--text); }
+  main{padding:24px 32px 60px; max-width:1280px; margin:0 auto;}
+  .tab{display:none;}
+  .tab.active{display:block; animation:fade .25s ease;}
+  @keyframes fade{from{opacity:0; transform:translateY(4px);} to{opacity:1; transform:translateY(0);}}
+
+  .cards{display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:16px; margin-bottom:24px;}
+  .card{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:18px;}
+  .card .label{color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacing:.04em;}
+  .card .value{font-size:24px; font-weight:700; margin-top:6px;}
+  .card.positive .value{color:var(--accent2);}
+  .card.negative .value{color:var(--danger);}
+  .card.warn .value{color:var(--warn);}
+  .card .sub{color:var(--muted); font-size:12px; margin-top:4px;}
+
+  .panel{background:var(--panel); border:1px solid var(--border); border-radius:var(--radius); padding:20px; margin-bottom:20px;}
+  .panel h2{margin:0 0 4px; font-size:16px;}
+  .panel .hint{color:var(--muted); font-size:12px; margin-bottom:16px;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:20px;}
+  @media (max-width:820px){ .grid2{grid-template-columns:1fr;} main{padding:18px;} header{padding:18px;} nav{padding:12px 18px 0;} }
+
+  .form-row{display:flex; gap:10px; flex-wrap:wrap; align-items:flex-end; margin-bottom:14px;}
+  .field{display:flex; flex-direction:column; gap:4px; flex:1; min-width:130px;}
+  .field label{font-size:12px; color:var(--muted);}
+  input, select{
+    background:var(--bg); border:1px solid var(--border); color:var(--text);
+    padding:9px 10px; border-radius:8px; font-size:14px; outline:none;
+  }
+  input:focus, select:focus{border-color:var(--accent);}
+  button{
+    background:var(--accent); color:white; border:none; padding:9px 16px; border-radius:8px;
+    font-size:13px; font-weight:600; cursor:pointer;
+  }
+  button.secondary{background:var(--panel2); color:var(--text); border:1px solid var(--border);}
+  button.danger{background:transparent; color:var(--danger); border:1px solid var(--danger); padding:6px 10px;}
+  button.ghost{background:transparent; color:var(--muted); border:1px solid var(--border);}
+  button.small{padding:6px 10px; font-size:12px;}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th, td{text-align:left; padding:9px 10px; border-bottom:1px solid var(--border);}
+  th{color:var(--muted); font-weight:600; font-size:12px; text-transform:uppercase; letter-spacing:.03em;}
+  tr.double td{background:rgba(245,158,11,.08);}
+  tr.negative td{background:rgba(239,68,68,.08);}
+  .tag{display:inline-block; padding:2px 8px; border-radius:6px; font-size:11px; font-weight:700;}
+  .tag.double{background:rgba(245,158,11,.18); color:var(--warn);}
+  .tag.single{background:rgba(34,197,94,.15); color:var(--accent2);}
+  .tag.type-Nakit{background:rgba(79,124,255,.15); color:var(--accent);}
+  .tag.type-Fon{background:rgba(34,197,94,.15); color:var(--accent2);}
+  .tag.type-Hisse{background:rgba(245,158,11,.15); color:var(--warn);}
+  .tag.type-Altın{background:rgba(234,179,8,.18); color:#eab308;}
+  .tag.type-Gümüş{background:rgba(148,163,184,.2); color:#cbd5e1;}
+  .tag.cur{background:rgba(147,163,194,.15); color:var(--muted);}
+  .empty{color:var(--muted); font-size:13px; padding:10px 0;}
+  .table-wrap{overflow-x:auto;}
+  canvas{max-width:100%;}
+  footer{text-align:center; color:var(--muted); font-size:12px; padding:20px;}
+  .actions-cell{display:flex; gap:6px;}
+</style>
+</head>
+<body>
+
+<header>
+  <div>
+    <h1>💰 Budget Management</h1>
+    <p id="projectSubtitle">Gelir · Gider · Varlık · Mortgage Takibi</p>
+  </div>
+  <div class="top-actions" style="display:flex;align-items:center;gap:10px;">
+    <span id="eurTryBadge" style="background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 14px;font-size:14px;font-weight:700;color:var(--warn);white-space:nowrap;">1 € = … ₺</span>
+    <button class="secondary" onclick="exportData()">Yedekle (JSON indir)</button>
+    <button class="secondary" onclick="document.getElementById('importFile').click()">Yedekten Yükle</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importData(event)">
+  </div>
+</header>
+
+<nav>
+  <button class="tabbtn active" data-tab="dashboard">Genel Bakış</button>
+  <button class="tabbtn" data-tab="income">Gelir</button>
+  <button class="tabbtn" data-tab="assets">Varlıklar</button>
+  <button class="tabbtn" data-tab="debts">Borçlar</button>
+  <button class="tabbtn" data-tab="mortgage">Mortgage</button>
+  <button class="tabbtn" data-tab="expenses">Giderler</button>
+  <button class="tabbtn" data-tab="projection">Aylık Projeksiyon</button>
+</nav>
+
+<main>
+
+  <!-- DASHBOARD -->
+  <section class="tab active" id="tab-dashboard">
+    <div class="cards" id="dashboardCards"></div>
+    <div class="grid2">
+      <div class="panel">
+        <h2>Kümülatif Net Varlık Tahmini</h2>
+        <div class="hint">Bugünkü net varlığından (varlıklar - borçlar) başlayarak aylık net duruma göre projeksiyon</div>
+        <canvas id="savingsChart" height="220"></canvas>
+      </div>
+      <div class="panel">
+        <h2>Aylık Net Durum</h2>
+        <div class="hint">Turuncu çubuklar çift mortgage ödendiği aylar</div>
+        <canvas id="netChart" height="220"></canvas>
+      </div>
+    </div>
+  </section>
+
+  <!-- INCOME -->
+  <section class="tab" id="tab-income">
+    <div class="panel">
+      <h2>Aylık Gelir Kalemleri</h2>
+      <div class="hint">Sen, eşin veya diğer düzenli gelirleri ekle</div>
+      <div class="form-row">
+        <div class="field"><label>Kişi</label>
+          <select id="inc-person"><option>Ben</option><option>Eşim</option><option>Diğer</option></select>
+        </div>
+        <div class="field"><label>Açıklama</label><input id="inc-name" placeholder="Örn. Net Maaş"></div>
+        <div class="field"><label>Aylık Tutar (€)</label><input id="inc-amount" type="number" min="0" step="10" placeholder="0"></div>
+        <button onclick="addIncome()">Ekle</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kişi</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
+          <tbody id="incomeTableBody"></tbody>
+        </table>
+      </div>
+      <div id="incomeEmpty" class="empty">Henüz gelir eklenmedi.</div>
+    </div>
+  </section>
+
+  <!-- ASSETS -->
+  <section class="tab" id="tab-assets">
+    <div class="panel">
+      <h2>Otomatik Fiyat Ayarları</h2>
+      <div class="hint">Hisse/fon fiyatlarını "Fiyatı Getir" ile otomatik çekmek için ücretsiz bir Twelve Data API anahtarı gir (twelvedata.com üzerinden kayıt olabilirsin). Anahtar girmezsen fiyatları manuel girebilirsin; otomatik çekme başarısız olursa da manuel girişe geri dönebilirsin.</div>
+      <div class="form-row">
+        <div class="field"><label>API Anahtarı</label><input id="settings-apikey" placeholder="Twelve Data API anahtarı"></div>
+        <div class="field"><label>TL → EUR Kuru</label><input id="settings-fxrate" type="number" step="0.00001" placeholder="0.0188"></div>
+        <button class="secondary" onclick="fetchFxRate()">Kuru Güncelle (Canlı)</button>
+        <button class="secondary" onclick="saveSettings()">Kaydet</button>
+      </div>
+      <div class="hint" id="fxRateInfo"></div>
+      <button onclick="fetchAllTryPrices(this)" style="margin-top:4px;">⟳ Tüm Varlık Fiyatlarını Güncelle</button>
+    </div>
+
+    <div class="panel">
+      <h2>Varlıklar (Nakit / Fon / Hisse)</h2>
+      <div class="hint">Birikimlerini nakit, fon veya hisse olarak ekle. Fon/hisse için adet ve birim fiyat girilir, toplam değer otomatik hesaplanır.</div>
+      <div class="form-row">
+        <div class="field"><label>Tür</label>
+          <select id="asset-type" onchange="toggleAssetFields()">
+            <option>Nakit</option><option>Fon</option><option>Hisse</option><option>Altın</option><option>Gümüş</option>
+          </select>
+        </div>
+        <div class="field"><label>Açıklama</label><input id="asset-name" placeholder="Örn. Vadesiz Hesap / ASML / Dünya Fonu / Altın"></div>
+        <div class="field" id="asset-symbol-wrap" style="display:none;"><label>Sembol (opsiyonel, otomatik fiyat için)</label><input id="asset-symbol" placeholder="Örn. ASML.AS, AAPL"></div>
+        <div class="field" id="asset-qty-wrap" style="display:none;"><label>Adet / Gram</label><input id="asset-qty" type="number" min="0" step="0.0001" placeholder="1"></div>
+        <div class="field"><label id="asset-price-label">Tutar (€)</label><input id="asset-price" type="number" min="0" step="0.000001" placeholder="0"></div>
+        <div class="field"><label>Para Birimi</label><select id="asset-currency"><option>EUR</option><option>TRY</option></select></div>
+        <button onclick="addAsset()">Ekle</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Tür</th><th>Açıklama</th><th>Sembol</th><th>Adet</th><th>Birim Fiyat</th><th>Para Birimi</th><th>Toplam Değer</th><th>EUR Karşılığı</th><th>Son Güncelleme</th><th></th></tr></thead>
+          <tbody id="assetsTableBody"></tbody>
+        </table>
+      </div>
+      <div id="assetsEmpty" class="empty">Henüz varlık eklenmedi.</div>
+    </div>
+  </section>
+
+  <!-- DEBTS -->
+  <section class="tab" id="tab-debts">
+    <div class="panel">
+      <h2>Borçlar</h2>
+      <div class="hint">Kredi kartı, ihtiyaç kredisi gibi borçlar; net varlık hesaplamasında negatif olarak sayılır</div>
+      <div class="form-row">
+        <div class="field"><label>Açıklama</label><input id="debt-name" placeholder="Örn. Kredi Kartı / İhtiyaç Kredisi"></div>
+        <div class="field"><label>Tutar (€)</label><input id="debt-amount" type="number" min="0" step="10"></div>
+        <button onclick="addDebt()">Ekle</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
+          <tbody id="debtsTableBody"></tbody>
+        </table>
+      </div>
+      <div id="debtsEmpty" class="empty">Henüz borç eklenmedi.</div>
+    </div>
+  </section>
+
+  <!-- MORTGAGE -->
+  <section class="tab" id="tab-mortgage">
+    <div class="panel">
+      <h2>Mevcut Ev Mortgage'ı</h2>
+      <div class="hint">Şu an oturduğun / topraktan ev tamamlanana kadar ödediğin mortgage</div>
+      <div class="form-row">
+        <div class="field"><label>Aylık Ödeme (€)</label><input id="mort-current-amount" type="number" min="0" step="10"></div>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>İnşaat (Bridge) Mortgage'ı</h2>
+      <div class="hint">İkili ödeme döneminde devreye giren ek/bridge mortgage</div>
+      <div class="form-row">
+        <div class="field"><label>Aylık Ödeme (€)</label><input id="mort-bridge-amount" type="number" min="0" step="10"></div>
+        <div class="field"><label>Başlangıç Ayı</label><input id="mort-bridge-start" type="month"></div>
+        <div class="field"><label>Süre (ay)</label><input id="mort-bridge-duration" type="number" min="1" max="36" step="1"></div>
+      </div>
+      <div class="hint" id="bridgeRangeText"></div>
+      <button onclick="saveMortgage()">Kaydet</button>
+    </div>
+  </section>
+
+  <!-- EXPENSES -->
+  <section class="tab" id="tab-expenses">
+    <div class="panel">
+      <h2>Aylık Düzenli Giderler</h2>
+      <div class="hint">Mortgage dışındaki sabit/düzenli aylık giderler, kategoriye göre</div>
+      <div class="form-row">
+        <div class="field"><label>Kategori</label>
+          <select id="exp-category">
+            <option>Market</option><option>Fatura</option><option>Sigorta</option>
+            <option>Ulaşım</option><option>İnşaat Ekstra</option><option>Diğer</option>
+          </select>
+        </div>
+        <div class="field"><label>Açıklama</label><input id="exp-name" placeholder="Örn. Elektrik+Gaz"></div>
+        <div class="field"><label>Aylık Tutar (€)</label><input id="exp-amount" type="number" min="0" step="5"></div>
+        <button onclick="addExpense()">Ekle</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Kategori</th><th>Açıklama</th><th>Tutar</th><th></th></tr></thead>
+          <tbody id="expenseTableBody"></tbody>
+        </table>
+      </div>
+      <div id="expenseEmpty" class="empty">Henüz gider eklenmedi.</div>
+    </div>
+  </section>
+
+  <!-- PROJECTION -->
+  <section class="tab" id="tab-projection">
+    <div class="panel">
+      <h2>Aylık Projeksiyon Tablosu</h2>
+      <div class="hint">Bugünden, çift mortgage döneminin bitişine +6 ay kadar otomatik hesaplanır. Başlangıç noktası: Net Varlık (Varlıklar - Borçlar)</div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>Ay</th><th>Dönem</th><th>Toplam Gelir</th><th>Mortgage</th><th>Diğer Gider</th><th>Toplam Gider</th><th>Net</th><th>Kümülatif Net Varlık</th></tr>
+          </thead>
+          <tbody id="projectionTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer>Veriler sadece bu tarayıcıda (localStorage) saklanır · son güncelleme: <span id="lastSaved">—</span></footer>
+
+<script>
+const STORAGE_KEY = "butcePortaliData_v2";
+const fmt = new Intl.NumberFormat('tr-TR', {style:'currency', currency:'EUR', maximumFractionDigits:0});
+const monthFmt = (ymStr) => {
+  const [y,m] = ymStr.split('-').map(Number);
+  return new Date(y, m-1, 1).toLocaleDateString('tr-TR', {month:'short', year:'numeric'});
+};
+function todayISO(){ return new Date().toISOString().slice(0,10); }
+function todayYM(){ return new Date().toISOString().slice(0,7); }
+
+const CURRENT_SEED_VERSION = 3;
+const _cfg = window.BUDGET_CONFIG || {};
+const SEED_CURRENT_MORTGAGE_AMOUNT = (_cfg.mortgage && _cfg.mortgage.current && _cfg.mortgage.current.amount) || 0;
+const SEED_BRIDGE_MORTGAGE = (_cfg.mortgage && _cfg.mortgage.bridge) || {amount:0, startMonth:"2026-09", duration:15};
+const SEED_ASSETS  = (_cfg.assets   || []).map(a=>Object.assign({},a));
+const SEED_INCOME  = (_cfg.income   || []).map(i=>Object.assign({},i));
+const SEED_EXPENSES= (_cfg.expenses || []).map(e=>Object.assign({},e));
+
+function defaultState(){
+  return {
+    income: SEED_INCOME.map(i=>Object.assign({}, i)),
+    assets: SEED_ASSETS.map(a=>Object.assign({}, a)),
+    debts: [],
+    mortgage: {
+      current: { amount: SEED_CURRENT_MORTGAGE_AMOUNT },
+      bridge: { amount: SEED_BRIDGE_MORTGAGE.amount, startMonth: SEED_BRIDGE_MORTGAGE.startMonth, duration: SEED_BRIDGE_MORTGAGE.duration }
+    },
+    expenses: SEED_EXPENSES.map(e=>Object.assign({}, e)),
+    settings: { apiKey: _cfg.apiKey || "", tryToEur: 0.01878, fxLastUpdated: "", seedVersion: CURRENT_SEED_VERSION }
+  };
+}
+
+let state = load();
+
+function load(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(!raw) return defaultState();
+    const parsed = JSON.parse(raw);
+    const merged = Object.assign(defaultState(), parsed);
+    merged.mortgage = Object.assign(defaultState().mortgage, parsed.mortgage || {});
+    merged.settings = Object.assign(defaultState().settings, parsed.settings || {});
+    merged.assets = (merged.assets || []).map(a => Object.assign({currency:"EUR"}, a));
+
+    // Seed migration: add any new default assets the user doesn't already have,
+    // matched by name, so updates here still reach browsers with existing saved data.
+    // Use the version from the SAVED data (before default-merge masks a missing field).
+    const incomingSeedVersion = (parsed.settings && parsed.settings.seedVersion) || 0;
+    if(incomingSeedVersion < CURRENT_SEED_VERSION){
+      const existingNames = new Set(merged.assets.map(a => a.name.toLowerCase()));
+      SEED_ASSETS.forEach(seed => {
+        if(!existingNames.has(seed.name.toLowerCase())){
+          merged.assets.push(Object.assign({}, seed, {id: Date.now() + Math.floor(Math.random()*1000)}));
+        } else if(seed.name.toLowerCase() === 'gms'){
+          // GMS price/type correction (gold -> gümüş, updated unit price)
+          const existing = merged.assets.find(a => a.name.toLowerCase() === 'gms');
+          existing.type = seed.type;
+          existing.unitPrice = seed.unitPrice;
+        }
+      });
+
+      // v3: seed income/expenses (matched by name, same approach as assets) and
+      // the current (non-bridge) mortgage amount, only if it's still untouched at 0.
+      if(incomingSeedVersion < 3){
+        merged.income = merged.income || [];
+        const existingIncomeNames = new Set(merged.income.map(i => i.name.toLowerCase()));
+        SEED_INCOME.forEach(seed => {
+          if(!existingIncomeNames.has(seed.name.toLowerCase())){
+            merged.income.push(Object.assign({}, seed, {id: Date.now() + Math.floor(Math.random()*1000)}));
+          }
+        });
+        merged.expenses = merged.expenses || [];
+        const existingExpenseNames = new Set(merged.expenses.map(e => e.name.toLowerCase()));
+        SEED_EXPENSES.forEach(seed => {
+          if(!existingExpenseNames.has(seed.name.toLowerCase())){
+            merged.expenses.push(Object.assign({}, seed, {id: Date.now() + Math.floor(Math.random()*1000)}));
+          }
+        });
+        if(!merged.mortgage.current.amount){
+          merged.mortgage.current.amount = SEED_CURRENT_MORTGAGE_AMOUNT;
+        }
+      }
+
+      merged.settings.seedVersion = CURRENT_SEED_VERSION;
+    }
+    return merged;
+  }catch(e){ return defaultState(); }
+}
+function save(){
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  document.getElementById('lastSaved').textContent = new Date().toLocaleString('tr-TR');
+  renderAll();
+}
+
+// ---- Tabs ----
+document.querySelectorAll('.tabbtn').forEach(btn=>{
+  btn.addEventListener('click', ()=>{
+    document.querySelectorAll('.tabbtn').forEach(b=>b.classList.remove('active'));
+    document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+    btn.classList.add('active');
+    document.getElementById('tab-'+btn.dataset.tab).classList.add('active');
+  });
+});
+
+// ---- Income ----
+function addIncome(){
+  const person = document.getElementById('inc-person').value;
+  const name = document.getElementById('inc-name').value.trim();
+  const amount = parseFloat(document.getElementById('inc-amount').value);
+  if(!name || !amount || amount<=0){ alert('Açıklama ve geçerli bir tutar gir.'); return; }
+  state.income.push({id:Date.now(), person, name, amount});
+  document.getElementById('inc-name').value=''; document.getElementById('inc-amount').value='';
+  save();
+}
+function removeIncome(id){ state.income = state.income.filter(i=>i.id!==id); save(); }
+
+// ---- Settings ----
+function saveSettings(){
+  state.settings.apiKey = document.getElementById('settings-apikey').value.trim();
+  const fx = parseFloat(document.getElementById('settings-fxrate').value);
+  if(fx > 0){ state.settings.tryToEur = fx; state.settings.fxLastUpdated = new Date().toLocaleString('tr-TR') + ' (manuel)'; }
+  save();
+}
+async function fetchFxRate(){
+  try{
+    const res = await fetch('https://api.frankfurter.dev/v1/latest?from=TRY&to=EUR');
+    const data = await res.json();
+    if(data && data.rates && data.rates.EUR){
+      state.settings.tryToEur = data.rates.EUR;
+      state.settings.fxLastUpdated = new Date().toLocaleString('tr-TR') + ' (canlı)';
+      updateEurTryBadge();
+      save();
+    } else {
+      alert('Kur çekilemedi, manuel girebilirsiniz.');
+    }
+  }catch(err){
+    alert('Kur çekilemedi (bağlantı/CORS hatası). Lütfen manuel girin.');
+  }
+}
+
+function updateEurTryBadge(){
+  const rate = state.settings.tryToEur;
+  if(!rate) return;
+  const eurToTry = (1 / rate).toLocaleString('tr-TR', {minimumFractionDigits:2, maximumFractionDigits:2});
+  document.getElementById('eurTryBadge').textContent = `1 € = ${eurToTry} ₺`;
+}
+
+async function fetchUsdToTry(){
+  const res = await fetch('https://api.frankfurter.dev/v1/latest?from=USD&to=TRY');
+  const data = await res.json();
+  if(data && data.rates && data.rates.TRY) return data.rates.TRY;
+  throw new Error('USD/TRY çekilemedi');
+}
+
+async function fetchGoldGramTry(){
+  const apiKey = state.settings.apiKey;
+  if(!apiKey) throw new Error('API anahtarı yok');
+  const [xauRes, usdTry] = await Promise.all([
+    fetch(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${encodeURIComponent(apiKey)}`).then(r=>r.json()),
+    fetchUsdToTry()
+  ]);
+  if(!xauRes || !xauRes.price || isNaN(parseFloat(xauRes.price))) throw new Error(xauRes.message || 'XAU/USD alınamadı');
+  const xauUsd = parseFloat(xauRes.price);
+  return (xauUsd * usdTry) / 31.1035; // troy ounce → gram
+}
+
+async function fetchSilverGramTry(){
+  const apiKey = state.settings.apiKey;
+  if(!apiKey) throw new Error('API anahtarı yok');
+  const [xagRes, usdTry] = await Promise.all([
+    fetch(`https://api.twelvedata.com/price?symbol=XAG/USD&apikey=${encodeURIComponent(apiKey)}`).then(r=>r.json()),
+    fetchUsdToTry()
+  ]);
+  if(!xagRes || !xagRes.price || isNaN(parseFloat(xagRes.price))) throw new Error(xagRes.message || 'XAG/USD alınamadı');
+  const xagUsd = parseFloat(xagRes.price);
+  return (xagUsd * usdTry) / 31.1035;
+}
+
+async function fetchTefasFundPrice(fonkod){
+  const today = new Date();
+  const dd = String(today.getDate()).padStart(2,'0');
+  const mm = String(today.getMonth()+1).padStart(2,'0');
+  const yyyy = today.getFullYear();
+  const dateStr = `${dd}.${mm}.${yyyy}`;
+  const url = `https://www.tefas.gov.tr/api/DB/BindHistoryInfo?fontip=YAT&fonkod=${encodeURIComponent(fonkod)}&bastarih=${dateStr}&bittarih=${dateStr}`;
+  const res = await fetch(url, {headers:{Referer:'https://www.tefas.gov.tr/'}});
+  const data = await res.json();
+  if(data && data.data && data.data.length > 0){
+    const row = data.data[data.data.length-1];
+    const price = parseFloat(row.FIYAT || row.BirimPayDegeri || row.BIRIM_PAY_DEGERI);
+    if(!isNaN(price) && price > 0) return price;
+  }
+  throw new Error('Fon fiyatı bulunamadı');
+}
+
+async function fetchAllTryPrices(btn){
+  const origText = btn ? btn.textContent : '';
+  if(btn){ btn.disabled=true; btn.textContent='Güncelleniyor…'; }
+  const errors = [];
+  let updated = 0;
+
+  // Önce FX kuru güncelle
+  try{ await fetchFxRate(); } catch(e){ errors.push('Kur: '+e.message); }
+
+  // Altın
+  let goldTry = null, silverTry = null;
+  try{ goldTry = await fetchGoldGramTry(); } catch(e){ errors.push('Altın: '+e.message); }
+  try{ silverTry = await fetchSilverGramTry(); } catch(e){ errors.push('Gümüş: '+e.message); }
+
+  for(const a of state.assets){
+    if(a.currency !== 'TRY') continue;
+    try{
+      let newPrice = null;
+      if(a.type === 'Altın'){
+        if(goldTry !== null) newPrice = goldTry;
+      } else if(a.type === 'Gümüş'){
+        if(silverTry !== null) newPrice = silverTry;
+      } else if(a.type === 'Fon' && a.symbol){
+        try{ newPrice = await fetchTefasFundPrice(a.symbol); } catch(e){ errors.push(`${a.symbol}: ${e.message}`); }
+      }
+      if(newPrice !== null){
+        a.unitPrice = newPrice;
+        a.lastUpdated = new Date().toLocaleString('tr-TR') + ' (canlı)';
+        updated++;
+      }
+    }catch(e){ errors.push(a.name+': '+e.message); }
+  }
+
+  save();
+  if(btn){ btn.disabled=false; btn.textContent=origText; }
+  if(errors.length){
+    console.warn('Fiyat güncelleme uyarıları:', errors);
+    if(updated === 0) alert('Hiçbir fiyat güncellenemedi:\n'+errors.join('\n'));
+  }
+}
+
+// ---- Assets ----
+function toggleAssetFields(){
+  const type = document.getElementById('asset-type').value;
+  const isCash = type === 'Nakit';
+  document.getElementById('asset-qty-wrap').style.display = isCash ? 'none' : 'flex';
+  document.getElementById('asset-symbol-wrap').style.display = isCash ? 'none' : 'flex';
+  document.getElementById('asset-price-label').textContent = isCash ? 'Tutar (€)' : 'Birim Fiyat (€)';
+}
+function addAsset(){
+  const type = document.getElementById('asset-type').value;
+  const name = document.getElementById('asset-name').value.trim();
+  const symbol = document.getElementById('asset-symbol').value.trim();
+  const currency = document.getElementById('asset-currency').value;
+  const isCash = type === 'Nakit';
+  const quantity = isCash ? 1 : (parseFloat(document.getElementById('asset-qty').value) || 0);
+  const unitPrice = parseFloat(document.getElementById('asset-price').value);
+  if(!name || !unitPrice || unitPrice<=0 || (!isCash && quantity<=0)){
+    alert('Açıklama, adet (nakit hariç) ve geçerli bir tutar/fiyat gir.'); return;
+  }
+  state.assets.push({id:Date.now(), type, name, symbol, quantity, unitPrice, currency, lastUpdated: todayISO()});
+  document.getElementById('asset-name').value=''; document.getElementById('asset-symbol').value='';
+  document.getElementById('asset-qty').value=''; document.getElementById('asset-price').value='';
+  save();
+}
+function removeAsset(id){ state.assets = state.assets.filter(a=>a.id!==id); save(); }
+function assetValue(a){ return (a.quantity||0) * (a.unitPrice||0); }
+function assetValueEUR(a){
+  const raw = assetValue(a);
+  return a.currency === 'TRY' ? raw * (state.settings.tryToEur || 0) : raw;
+}
+
+async function fetchAssetPrice(id){
+  const asset = state.assets.find(a=>a.id===id);
+  if(!asset) return;
+  try{
+    let newPrice = null;
+    if(asset.type === 'Altın'){
+      newPrice = await fetchGoldGramTry();
+    } else if(asset.type === 'Gümüş'){
+      newPrice = await fetchSilverGramTry();
+    } else if(asset.type === 'Fon' && asset.symbol){
+      newPrice = await fetchTefasFundPrice(asset.symbol);
+    } else {
+      if(!asset.symbol){ alert('Bu varlık için sembol girilmemiş, manuel güncelleyin.'); return; }
+      const apiKey = state.settings.apiKey;
+      if(!apiKey){ alert('Önce API anahtarı kaydet.'); return; }
+      const res = await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(asset.symbol)}&apikey=${encodeURIComponent(apiKey)}`);
+      const data = await res.json();
+      if(data && data.price && !isNaN(parseFloat(data.price))) newPrice = parseFloat(data.price);
+      else { alert('Fiyat çekilemedi (' + (data && data.message ? data.message : 'sembol bulunamadı') + ').'); return; }
+    }
+    if(newPrice !== null){
+      asset.unitPrice = newPrice;
+      asset.lastUpdated = new Date().toLocaleString('tr-TR') + ' (canlı)';
+      save();
+    }
+  }catch(err){
+    alert('Fiyat çekilemedi: ' + err.message);
+  }
+}
+
+// ---- Debts ----
+function addDebt(){
+  const name = document.getElementById('debt-name').value.trim();
+  const amount = parseFloat(document.getElementById('debt-amount').value);
+  if(!name || !amount || amount<=0){ alert('Açıklama ve geçerli bir tutar gir.'); return; }
+  state.debts.push({id:Date.now(), name, amount});
+  document.getElementById('debt-name').value=''; document.getElementById('debt-amount').value='';
+  save();
+}
+function removeDebt(id){ state.debts = state.debts.filter(d=>d.id!==id); save(); }
+
+// ---- Mortgage ----
+function saveMortgage(){
+  state.mortgage.current.amount = parseFloat(document.getElementById('mort-current-amount').value) || 0;
+  state.mortgage.bridge.amount = parseFloat(document.getElementById('mort-bridge-amount').value) || 0;
+  state.mortgage.bridge.startMonth = document.getElementById('mort-bridge-start').value || state.mortgage.bridge.startMonth;
+  state.mortgage.bridge.duration = parseInt(document.getElementById('mort-bridge-duration').value) || state.mortgage.bridge.duration;
+  save();
+}
+
+// ---- Expenses ----
+function addExpense(){
+  const category = document.getElementById('exp-category').value;
+  const name = document.getElementById('exp-name').value.trim();
+  const amount = parseFloat(document.getElementById('exp-amount').value);
+  if(!name || !amount || amount<=0){ alert('Açıklama ve geçerli bir tutar gir.'); return; }
+  state.expenses.push({id:Date.now(), category, name, amount});
+  document.getElementById('exp-name').value=''; document.getElementById('exp-amount').value='';
+  save();
+}
+function removeExpense(id){ state.expenses = state.expenses.filter(e=>e.id!==id); save(); }
+
+// ---- Export / Import ----
+function exportData(){
+  const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = `butce-yedek-${todayISO()}.json`;
+  a.click(); URL.revokeObjectURL(url);
+}
+function importData(event){
+  const file = event.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    try{
+      const parsed = JSON.parse(e.target.result);
+      state = Object.assign(defaultState(), parsed);
+      state.mortgage = Object.assign(defaultState().mortgage, parsed.mortgage || {});
+      state.settings = Object.assign(defaultState().settings, parsed.settings || {});
+      save();
+      alert('Yedek başarıyla yüklendi.');
+    }catch(err){ alert('Dosya okunamadı.'); }
+  };
+  reader.readAsText(file);
+  event.target.value = '';
+}
+
+// ---- Calculations ----
+function addMonths(ym, n){
+  const [y,m] = ym.split('-').map(Number);
+  const d = new Date(y, m-1+n, 1);
+  return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0');
+}
+function ymToIndex(ym){ const [y,m]=ym.split('-').map(Number); return y*12+(m-1); }
+
+function totalAssetsValue(){ return state.assets.reduce((s,a)=>s+assetValueEUR(a),0); }
+function totalDebtsValue(){ return state.debts.reduce((s,d)=>s+d.amount,0); }
+function netWorth(){ return totalAssetsValue() - totalDebtsValue(); }
+
+function buildProjection(){
+  const totalIncome = state.income.reduce((s,i)=>s+i.amount,0);
+  const totalOtherExpenses = state.expenses.reduce((s,e)=>s+e.amount,0);
+  const bridgeStart = state.mortgage.bridge.startMonth;
+  const bridgeEnd = addMonths(bridgeStart, Math.max(state.mortgage.bridge.duration-1,0));
+  const startMonth = todayYM();
+  const endMonth = addMonths(bridgeEnd, 6);
+
+  const startIdx = ymToIndex(startMonth);
+  const endIdx = ymToIndex(endMonth);
+  const bridgeStartIdx = ymToIndex(bridgeStart);
+  const bridgeEndIdx = ymToIndex(bridgeEnd);
+
+  let cumulative = netWorth();
+  const rows = [];
+  for(let idx=startIdx; idx<=endIdx; idx++){
+    const y = Math.floor(idx/12), m = (idx%12)+1;
+    const ym = y + '-' + String(m).padStart(2,'0');
+    const isDouble = idx>=bridgeStartIdx && idx<=bridgeEndIdx;
+    const mortgageTotal = state.mortgage.current.amount + (isDouble ? state.mortgage.bridge.amount : 0);
+    const totalExpenses = mortgageTotal + totalOtherExpenses;
+    const net = totalIncome - totalExpenses;
+    cumulative += net;
+    rows.push({ym, isDouble, totalIncome, mortgageTotal, totalOtherExpenses, totalExpenses, net, cumulative});
+  }
+  return {rows, bridgeStart, bridgeEnd, totalIncome, totalOtherExpenses};
+}
+
+// ---- Rendering ----
+function renderDashboard(proj){
+  const cardsEl = document.getElementById('dashboardCards');
+  const firstDoubleRow = proj.rows.find(r=>r.isDouble);
+  const lastRow = proj.rows[proj.rows.length-1];
+  const nw = netWorth();
+  const minCumulative = Math.min(...proj.rows.map(r=>r.cumulative), nw);
+  const cards = [
+    {label:'Net Varlık (Varlık - Borç)', value: fmt.format(nw), sub: `Varlık: ${fmt.format(totalAssetsValue())} · Borç: ${fmt.format(totalDebtsValue())}`, cls: nw>=0?'positive':'negative'},
+    {label:'Aylık Toplam Gelir', value: fmt.format(proj.totalIncome), sub:'tüm gelir kalemleri', cls:'positive'},
+    {label:'Çift Mortgage Dönemi Aylık Net', value: firstDoubleRow? fmt.format(firstDoubleRow.net) : '—', sub: firstDoubleRow? (firstDoubleRow.net>=0? 'pozitif':'negatif, dikkat!') : 'bridge bilgisi eksik', cls: firstDoubleRow? (firstDoubleRow.net>=0?'positive':'negative') : 'warn'},
+    {label:'Projeksiyon Sonu Net Varlık', value: fmt.format(lastRow.cumulative), sub: monthFmt(lastRow.ym)+' itibarıyla', cls: lastRow.cumulative>=0?'positive':'negative'},
+    {label:'Projeksiyonda En Düşük Bakiye', value: fmt.format(minCumulative), sub: minCumulative<0? 'Net varlık eksiye düşüyor!' : 'Hiç eksiye düşmüyor', cls: minCumulative<0?'negative':'positive'},
+  ];
+  cardsEl.innerHTML = cards.map(c=>`
+    <div class="card ${c.cls}">
+      <div class="label">${c.label}</div>
+      <div class="value">${c.value}</div>
+      <div class="sub">${c.sub}</div>
+    </div>`).join('');
+}
+
+let savingsChart, netChart;
+function renderCharts(proj){
+  const labels = proj.rows.map(r=>monthFmt(r.ym));
+  const cumData = proj.rows.map(r=>r.cumulative);
+  const netData = proj.rows.map(r=>r.net);
+  const barColors = proj.rows.map(r=> r.isDouble ? '#f59e0b' : '#4f7cff');
+
+  if(savingsChart) savingsChart.destroy();
+  if(netChart) netChart.destroy();
+
+  savingsChart = new Chart(document.getElementById('savingsChart'), {
+    type:'line',
+    data:{ labels, datasets:[{ label:'Kümülatif Net Varlık (€)', data:cumData, borderColor:'#22c55e', backgroundColor:'rgba(34,197,94,.12)', fill:true, tension:.25, pointRadius:2 }]},
+    options:{ plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#93a3c2'}, grid:{color:'#2c3a5c'}}, y:{ticks:{color:'#93a3c2'}, grid:{color:'#2c3a5c'}} } }
+  });
+  netChart = new Chart(document.getElementById('netChart'), {
+    type:'bar',
+    data:{ labels, datasets:[{ label:'Aylık Net (€)', data:netData, backgroundColor:barColors }]},
+    options:{ plugins:{legend:{display:false}}, scales:{ x:{ticks:{color:'#93a3c2'}, grid:{color:'#2c3a5c'}}, y:{ticks:{color:'#93a3c2'}, grid:{color:'#2c3a5c'}} } }
+  });
+}
+
+function renderIncomeTable(){
+  const body = document.getElementById('incomeTableBody');
+  document.getElementById('incomeEmpty').style.display = state.income.length? 'none':'block';
+  body.innerHTML = state.income.map(i=>`
+    <tr><td>${i.person}</td><td>${i.name}</td><td>${fmt.format(i.amount)}</td>
+    <td><button class="danger" onclick="removeIncome(${i.id})">Sil</button></td></tr>`).join('');
+}
+
+function fmtCur(value, currency){
+  if(currency === 'TRY') return new Intl.NumberFormat('tr-TR', {style:'currency', currency:'TRY', maximumFractionDigits:2}).format(value);
+  return fmt.format(value);
+}
+function renderAssetsTable(){
+  const body = document.getElementById('assetsTableBody');
+  document.getElementById('assetsEmpty').style.display = state.assets.length? 'none':'block';
+  body.innerHTML = state.assets.map(a=>`
+    <tr>
+      <td><span class="tag type-${a.type}">${a.type}</span></td>
+      <td>${a.name}</td>
+      <td>${a.symbol || '—'}</td>
+      <td>${a.type==='Nakit' ? '—' : a.quantity}</td>
+      <td>${fmtCur(a.unitPrice, a.currency)}</td>
+      <td><span class="tag cur">${a.currency}</span></td>
+      <td>${fmtCur(assetValue(a), a.currency)}</td>
+      <td>${fmt.format(assetValueEUR(a))}</td>
+      <td>${a.lastUpdated || '—'}</td>
+      <td class="actions-cell">
+        ${a.type!=='Nakit' ? `<button class="secondary small" onclick="fetchAssetPrice(${a.id})">Fiyatı Getir</button>` : ''}
+        <button class="danger" onclick="removeAsset(${a.id})">Sil</button>
+      </td>
+    </tr>`).join('');
+}
+
+function renderDebtsTable(){
+  const body = document.getElementById('debtsTableBody');
+  document.getElementById('debtsEmpty').style.display = state.debts.length? 'none':'block';
+  body.innerHTML = state.debts.map(d=>`
+    <tr><td>${d.name}</td><td>${fmt.format(d.amount)}</td>
+    <td><button class="danger" onclick="removeDebt(${d.id})">Sil</button></td></tr>`).join('');
+}
+
+function renderExpenseTable(){
+  const body = document.getElementById('expenseTableBody');
+  document.getElementById('expenseEmpty').style.display = state.expenses.length? 'none':'block';
+  body.innerHTML = state.expenses.map(e=>`
+    <tr><td>${e.category}</td><td>${e.name}</td><td>${fmt.format(e.amount)}</td>
+    <td><button class="danger" onclick="removeExpense(${e.id})">Sil</button></td></tr>`).join('');
+}
+function renderProjectionTable(proj){
+  const body = document.getElementById('projectionTableBody');
+  body.innerHTML = proj.rows.map(r=>`
+    <tr class="${r.isDouble?'double':''} ${r.net<0?'negative':''}">
+      <td>${monthFmt(r.ym)}</td>
+      <td>${r.isDouble? '<span class="tag double">Çift Mortgage</span>' : '<span class="tag single">Tek Mortgage</span>'}</td>
+      <td>${fmt.format(r.totalIncome)}</td>
+      <td>${fmt.format(r.mortgageTotal)}</td>
+      <td>${fmt.format(r.totalOtherExpenses)}</td>
+      <td>${fmt.format(r.totalExpenses)}</td>
+      <td style="color:${r.net<0?'#ef4444':'#22c55e'}">${fmt.format(r.net)}</td>
+      <td>${fmt.format(r.cumulative)}</td>
+    </tr>`).join('');
+}
+
+function fillFormsFromState(){
+  document.getElementById('settings-apikey').value = state.settings.apiKey || '';
+  document.getElementById('settings-fxrate').value = state.settings.tryToEur || '';
+  const eurToTry = state.settings.tryToEur ? (1/state.settings.tryToEur).toLocaleString('tr-TR',{minimumFractionDigits:2,maximumFractionDigits:2}) : '—';
+  document.getElementById('fxRateInfo').textContent = `1 € = ${eurToTry} ₺  ·  1 ₺ ≈ ${state.settings.tryToEur} € · son güncelleme: ${state.settings.fxLastUpdated || '—'}`;
+  updateEurTryBadge();
+
+  document.getElementById('mort-current-amount').value = state.mortgage.current.amount || '';
+  document.getElementById('mort-bridge-amount').value = state.mortgage.bridge.amount || '';
+  document.getElementById('mort-bridge-start').value = state.mortgage.bridge.startMonth || '';
+  document.getElementById('mort-bridge-duration').value = state.mortgage.bridge.duration || '';
+}
+
+function renderAll(){
+  const proj = buildProjection();
+  document.getElementById('bridgeRangeText').textContent =
+    `Çift mortgage dönemi: ${monthFmt(proj.bridgeStart)} – ${monthFmt(proj.bridgeEnd)} (${state.mortgage.bridge.duration} ay)`;
+  renderDashboard(proj);
+  try{
+    if(typeof Chart === 'undefined') throw new Error('Chart.js yüklenemedi (CDN erişilemiyor)');
+    renderCharts(proj);
+  }catch(e){
+    console.warn('Grafikler çizilemedi:', e.message);
+  }
+  renderIncomeTable();
+  renderAssetsTable();
+  renderDebtsTable();
+  renderExpenseTable();
+  renderProjectionTable(proj);
+  fillFormsFromState();
+}
+
+toggleAssetFields();
+renderAll();
+if(state.assets.some(a=>a.currency==='TRY')){
+  fetchAllTryPrices(null).catch(()=>{});
+}
+</script>
+</body>
+</html>
