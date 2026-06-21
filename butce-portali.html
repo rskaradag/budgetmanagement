@@ -92,6 +92,12 @@
   canvas{max-width:100%;}
   footer{text-align:center; color:var(--muted); font-size:12px; padding:20px;}
   .actions-cell{display:flex; gap:6px; white-space:nowrap;}
+  .editable-price{cursor:pointer; border-bottom:1px dashed var(--muted); padding-bottom:1px;}
+  .editable-price:hover{border-color:var(--accent); color:var(--accent);}
+  .price-input{
+    background:var(--bg); border:1px solid var(--accent); color:var(--text);
+    padding:3px 6px; border-radius:5px; font-size:13px; width:110px; outline:none;
+  }
   #eurTryBadge{
     background:var(--panel2); border:1px solid var(--border); border-radius:8px;
     padding:6px 14px; font-size:14px; font-weight:700; color:var(--warn); white-space:nowrap;
@@ -123,6 +129,8 @@
   <button class="tabbtn"        data-tab="mortgage"   id="nav-mortgage">Mortgage</button>
   <button class="tabbtn"        data-tab="expenses"   id="nav-expenses">Expenses</button>
   <button class="tabbtn"        data-tab="projection" id="nav-projection">Projection</button>
+  <button class="tabbtn"        data-tab="veldhoven"  id="nav-veldhoven">Veldhoven</button>
+  <button class="tabbtn"        data-tab="planning"   id="nav-planning">Planning</button>
 </nav>
 
 <main>
@@ -231,7 +239,8 @@
     <div class="hint" id="debts-hint">Credit card, loans, etc. — counted as negative in net worth</div>
     <div class="form-row">
       <div class="field"><label id="lbl-debt-desc">Description</label><input id="debt-name" placeholder="e.g. Credit Card"></div>
-      <div class="field"><label id="lbl-debt-amount">Amount (€)</label><input id="debt-amount" type="number" min="0" step="10"></div>
+      <div class="field"><label id="lbl-debt-amount">Amount</label><input id="debt-amount" type="number" min="0" step="10"></div>
+      <div class="field"><label id="lbl-debt-currency">Currency</label><select id="debt-currency"><option value="EUR">EUR</option><option value="TRY">TRY</option></select></div>
       <button id="btn-add-debt" onclick="addDebt()">Add</button>
     </div>
     <div class="table-wrap"><table>
@@ -263,6 +272,22 @@
     </div>
     <div class="hint" id="bridgeRangeText"></div>
     <button id="btn-save-mortgage" onclick="saveMortgage()">Save</button>
+  </div>
+  <div class="panel">
+    <h2 id="mortgage-phases-title">Veldhoven Construction Phases</h2>
+    <div class="hint" id="mortgage-phases-hint">Monthly payment increases as construction milestones are reached</div>
+    <table>
+      <thead>
+        <tr>
+          <th id="th-ph-from">From</th>
+          <th id="th-ph-phase">Milestone</th>
+          <th id="th-ph-struct">Structureel</th>
+          <th id="th-ph-bridge">+ Bridge</th>
+          <th id="th-ph-total">Total</th>
+        </tr>
+      </thead>
+      <tbody id="phases-tbody"></tbody>
+    </table>
   </div>
 </section>
 
@@ -307,9 +332,72 @@
         <th id="th-p-month">Month</th><th id="th-p-period">Period</th>
         <th id="th-p-income">Total Income</th><th id="th-p-mortgage">Mortgage</th>
         <th id="th-p-other">Other Exp.</th><th id="th-p-total">Total Exp.</th>
-        <th id="th-p-net">Net</th><th id="th-p-cumulative">Cumulative Net Worth</th>
+        <th id="th-p-net">Net</th>
       </tr></thead>
       <tbody id="projectionTableBody"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- VELDHOVEN -->
+<section class="tab" id="tab-veldhoven">
+  <div class="panel">
+    <h2 id="vld-title-costs">Veldhoven — Kosten &amp; Financiering</h2>
+    <div class="cards" id="vld-cards"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th id="vld-th-item">Kalem</th><th id="vld-th-amount">Tutar</th><th id="vld-th-note">Not</th></tr></thead>
+      <tbody id="vld-costs-body"></tbody>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h2 id="vld-title-options">Seçilen Opsiyonlar (Meerwerk)</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Kod</th><th id="vld-th-desc">Açıklama</th><th id="vld-th-price">Fiyat (BTW dahil)</th></tr></thead>
+      <tbody id="vld-options-body"></tbody>
+      <tfoot><tr><td colspan="2"><strong id="vld-options-total-lbl">Toplam</strong></td><td id="vld-options-total" style="font-weight:600"></td></tr></tfoot>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h2 id="vld-title-sale">Eindhoven Satışı — Nakit Hesabı</h2>
+    <div class="hint" id="vld-sale-hint">Mevcut ev satıldığında hesabına geçecek net tutar</div>
+    <div class="form-row">
+      <div class="field"><label id="vld-lbl-sale-price">Satış Fiyatı (€)</label><input id="vld-sale-price" type="number" min="0" step="1000"></div>
+      <div class="field"><label id="vld-lbl-ein-balance">Eindhoven Mortgage Bakiyesi (€)</label><input id="vld-ein-balance" type="number" min="0" step="1000"></div>
+    </div>
+    <button onclick="saveVeldhovenInputs()" id="vld-btn-save">Güncelle</button>
+    <div class="table-wrap" style="margin-top:1rem"><table>
+      <tbody id="vld-sale-body"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- PLANNING -->
+<section class="tab" id="tab-planning">
+  <div class="panel">
+    <h2>Cash Flow Planning</h2>
+    <div class="hint">Key financial milestones from now until Veldhoven delivery — edit inputs and click Recalculate</div>
+
+    <div class="form-row" style="flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <div class="field"><label>Car sale proceeds (€)</label><input id="pl-car" type="number" value="15000" min="0" step="500"></div>
+      <div class="field"><label>Car sale month</label><input id="pl-car-month" type="month" value="2026-08"></div>
+      <div class="field"><label>Monthly saving after car sale (€)</label><input id="pl-car-save" type="number" value="800" min="0" step="50"></div>
+      <div class="field"><label>Bonus — Feb 2027 (€)</label><input id="pl-bonus" type="number" value="5000" min="0" step="500"></div>
+      <div class="field"><label>Holiday budget saved — May 2027 (€)</label><input id="pl-holiday" type="number" value="4500" min="0" step="500"></div>
+      <div class="field"><label>Eindhoven sale price (€)</label><input id="pl-ein-sale" type="number" value="560000" min="0" step="5000"></div>
+      <div class="field"><label>Eindhoven sale month</label><input id="pl-ein-month" type="month" value="2027-12"></div>
+      <div class="field"><label>Double mortgage start</label><input id="pl-double-start" type="month" value="2026-11"></div>
+      <div class="field"><label>Kitchen cost (€)</label><input id="pl-kitchen" type="number" value="20000" min="0" step="500"></div>
+      <div class="field"><label>Renovation cost (€)</label><input id="pl-reno" type="number" value="20000" min="0" step="500"></div>
+      <div class="field"><label>Options overage (€)</label><input id="pl-options-overage" type="number" value="19792" min="0" step="100"></div>
+      <button onclick="renderPlanning()" style="align-self:flex-end">Recalculate</button>
+    </div>
+
+    <div id="planning-summary"></div>
+    <div class="table-wrap" style="margin-top:16px"><table id="planning-table">
+      <thead><tr>
+        <th>Month</th><th>Event</th><th>Cash In (€)</th><th>Cash Out (€)</th><th>Monthly Net (€)</th><th>Cumulative Cash (€)</th>
+      </tr></thead>
+      <tbody id="planning-tbody"></tbody>
     </table></div>
   </div>
 </section>
@@ -319,6 +407,10 @@
 <footer id="footer-el">Data stored locally in this browser (localStorage) · last saved: <span id="lastSaved">—</span></footer>
 
 <script>
+// Local CORS proxy — proxy.py must be running on port 8421
+const PROXY = 'http://localhost:8421/';
+function proxied(url){ return PROXY + url; }
+
 // ============================================================
 // i18n
 // ============================================================
@@ -326,7 +418,7 @@ const T = {
   en: {
     title:'Budget Management', subtitle:'Income · Expenses · Assets · Mortgage Tracker',
     nav_dashboard:'Overview', nav_income:'Income', nav_assets:'Assets', nav_debts:'Debts',
-    nav_mortgage:'Mortgage', nav_expenses:'Expenses', nav_projection:'Projection',
+    nav_mortgage:'Mortgage', nav_expenses:'Expenses', nav_projection:'Projection', nav_veldhoven:'Veldhoven',
     btn_backup:'Backup (JSON)', btn_restore:'Restore',
     card_net_worth:'Net Worth (Assets − Debts)', card_monthly_income:'Total Monthly Income',
     card_double_net:'Double Mortgage Period Net', card_proj_end:'Projection End Net Worth',
@@ -355,6 +447,9 @@ const T = {
     mortgage_current_title:'Current Home Mortgage', mortgage_current_hint:'The mortgage you are currently paying',
     mortgage_bridge_title:'Construction (Bridge) Mortgage',
     mortgage_bridge_hint:'Additional bridge mortgage during double-payment period',
+    mortgage_phases_title:'Veldhoven Construction Phases',
+    mortgage_phases_hint:'Monthly payment increases as construction milestones are reached',
+    th_ph_from:'From', th_ph_phase:'Milestone', th_ph_struct:'Structureel', th_ph_bridge:'+ Bridge', th_ph_total:'Total',
     lbl_monthly_payment:'Monthly Payment (€)', lbl_start_month:'Start Month', lbl_duration:'Duration (months)',
     btn_save_mortgage:'Save',
     expenses_title:'Monthly Expenses', expenses_hint:'Regular monthly expenses excluding mortgage',
@@ -389,7 +484,7 @@ const T = {
   tr: {
     title:'Bütçe Yönetimi', subtitle:'Gelir · Gider · Varlık · Mortgage Takibi',
     nav_dashboard:'Genel Bakış', nav_income:'Gelir', nav_assets:'Varlıklar', nav_debts:'Borçlar',
-    nav_mortgage:'Mortgage', nav_expenses:'Giderler', nav_projection:'Projeksiyon',
+    nav_mortgage:'Mortgage', nav_expenses:'Giderler', nav_projection:'Projeksiyon', nav_veldhoven:'Veldhoven',
     btn_backup:'Yedekle (JSON)', btn_restore:'Yedekten Yükle',
     card_net_worth:'Net Varlık (Varlık − Borç)', card_monthly_income:'Aylık Toplam Gelir',
     card_double_net:'Çift Mortgage Dönemi Net', card_proj_end:'Projeksiyon Sonu Net Varlık',
@@ -418,6 +513,9 @@ const T = {
     mortgage_current_title:'Mevcut Ev Mortgage\'ı', mortgage_current_hint:'Şu an ödediğin mortgage',
     mortgage_bridge_title:'İnşaat (Bridge) Mortgage\'ı',
     mortgage_bridge_hint:'İkili ödeme döneminde devreye giren ek mortgage',
+    mortgage_phases_title:'Veldhoven İnşaat Aşamaları',
+    mortgage_phases_hint:'İnşaat ilerledikçe aylık ödeme artar',
+    th_ph_from:'Başlangıç', th_ph_phase:'Aşama', th_ph_struct:'Structureel', th_ph_bridge:'+ Köprü', th_ph_total:'Toplam',
     lbl_monthly_payment:'Aylık Ödeme (€)', lbl_start_month:'Başlangıç Ayı', lbl_duration:'Süre (ay)',
     btn_save_mortgage:'Kaydet',
     expenses_title:'Aylık Giderler', expenses_hint:'Mortgage dışı düzenli aylık giderler',
@@ -460,7 +558,7 @@ const I18N = {
   'hdr-title':'title','hdr-subtitle':'subtitle',
   'nav-dashboard':'nav_dashboard','nav-income':'nav_income','nav-assets':'nav_assets',
   'nav-debts':'nav_debts','nav-mortgage':'nav_mortgage','nav-expenses':'nav_expenses',
-  'nav-projection':'nav_projection',
+  'nav-projection':'nav_projection','nav-veldhoven':'nav_veldhoven',
   'btn-backup':'btn_backup','btn-restore':'btn_restore',
   'income-title':'income_title','income-hint':'income_hint',
   'lbl-person':'lbl_person','lbl-inc-desc':'lbl_inc_desc','lbl-inc-amount':'lbl_inc_amount',
@@ -486,9 +584,12 @@ const I18N = {
   'th-d-desc':'th_desc','th-d-amount':'th_amount','debtsEmpty':'empty_debts',
   'mortgage-current-title':'mortgage_current_title','mortgage-current-hint':'mortgage_current_hint',
   'mortgage-bridge-title':'mortgage_bridge_title','mortgage-bridge-hint':'mortgage_bridge_hint',
+  'mortgage-phases-title':'mortgage_phases_title','mortgage-phases-hint':'mortgage_phases_hint',
   'lbl-current-mortgage':'lbl_monthly_payment','lbl-bridge-amount':'lbl_monthly_payment',
   'lbl-bridge-start':'lbl_start_month','lbl-bridge-duration':'lbl_duration',
   'btn-save-mortgage':'btn_save_mortgage',
+  'th-ph-from':'th_ph_from','th-ph-phase':'th_ph_phase','th-ph-struct':'th_ph_struct',
+  'th-ph-bridge':'th_ph_bridge','th-ph-total':'th_ph_total',
   'expenses-title':'expenses_title','expenses-hint':'expenses_hint',
   'lbl-exp-category':'lbl_category','lbl-exp-desc':'lbl_exp_desc','lbl-exp-amount':'lbl_exp_amount',
   'opt-grocery':'opt_grocery','opt-utility':'opt_utility','opt-insurance':'opt_insurance',
@@ -531,25 +632,30 @@ const TYPE_MAP = {'Nakit':'Cash','Fon':'Fund','Hisse':'Stock','Altın':'Gold','G
 const CAT_MAP  = {'Market':'Grocery','Fatura':'Utility','Sigorta':'Insurance','Ulaşım':'Transport','İnşaat Ekstra':'Construction','Diğer':'Other'};
 const PERSON_MAP = {'Ben':'Me','Eşim':'Spouse'};
 
-const SEED_VERSION = 5;
+const SEED_VERSION = 8;
 const _cfg = window.BUDGET_CONFIG || {};
 const SEED_ASSETS    = (_cfg.assets   ||[]).map(a=>({...a}));
 const SEED_INCOME    = (_cfg.income   ||[]).map(i=>({...i}));
 const SEED_EXPENSES  = (_cfg.expenses ||[]).map(e=>({...e}));
 const SEED_MORTGAGE  = { amount: _cfg.mortgage?.current?.amount||0 };
-const SEED_BRIDGE    = _cfg.mortgage?.bridge||{amount:0,startMonth:'2026-09',duration:15};
+const SEED_BRIDGE    = _cfg.mortgage?.bridge||{amount:0,startMonth:'2026-09',duration:18};
+const SEED_PHASES    = (_cfg.mortgage?.phases||[]).map(p=>({...p}));
+const SEED_DEBTS     = (_cfg.debts||[]).map(d=>({...d}));
+const SEED_VELDHOVEN = _cfg.veldhoven ? {..._cfg.veldhoven, options:(_cfg.veldhoven.options||[]).map(o=>({...o}))} : null;
 
 function defaultState(){
   return {
     income:   SEED_INCOME.map(i=>({...i})),
     assets:   SEED_ASSETS.map(a=>({currency:'EUR',...a})),
-    debts:    [],
+    debts:    SEED_DEBTS.map(d=>({...d})),
     mortgage: {
       current: {amount:SEED_MORTGAGE.amount},
-      bridge:  {amount:SEED_BRIDGE.amount, startMonth:SEED_BRIDGE.startMonth, duration:SEED_BRIDGE.duration}
+      bridge:  {amount:SEED_BRIDGE.amount, startMonth:SEED_BRIDGE.startMonth, duration:SEED_BRIDGE.duration},
+      phases:  SEED_PHASES.map(p=>({...p}))
     },
     expenses: SEED_EXPENSES.map(e=>({...e})),
-    settings: {apiKey:_cfg.apiKey||'', tryToEur:0.01878, fxLastUpdated:'', seedVersion:SEED_VERSION}
+    veldhoven: SEED_VELDHOVEN ? {...SEED_VELDHOVEN} : null,
+    settings: {apiKey:_cfg.apiKey||'', tryToEur:1/53, fxLastUpdated:'', seedVersion:SEED_VERSION}
   };
 }
 
@@ -574,10 +680,19 @@ function loadState(){
     s.mortgage={...defaultState().mortgage,...(p.mortgage||{})};
     s.mortgage.current={...defaultState().mortgage.current,...(p.mortgage?.current||{})};
     s.mortgage.bridge ={...defaultState().mortgage.bridge, ...(p.mortgage?.bridge||{})};
+    s.mortgage.phases =(p.mortgage?.phases||SEED_PHASES).map(ph=>({...ph}));
+    if(SEED_VELDHOVEN){
+      const sv = p.veldhoven||{};
+      s.veldhoven = {
+        ...SEED_VELDHOVEN,
+        eindhovenSalePrice:       sv.eindhovenSalePrice       ?? SEED_VELDHOVEN.eindhovenSalePrice,
+        eindhovenMortgageBalance: sv.eindhovenMortgageBalance ?? SEED_VELDHOVEN.eindhovenMortgageBalance,
+      };
+    }
     s.settings={...defaultState().settings,...(p.settings||{})};
     s.assets  =(s.assets  ||[]).map(a=>migrateAsset({currency:'EUR',...a}));
     s.income  =(s.income  ||[]).map(i=>migrateIncome(i));
-    s.expenses=(s.expenses||[]).map(e=>migrateExpense(e));
+    s.expenses=SEED_EXPENSES.map(e=>({...e})); // always from config.js
 
     const saved=(p.settings?.seedVersion)||0;
     if(saved<SEED_VERSION){
@@ -598,6 +713,35 @@ function loadState(){
             if(seed.symbol)        a.symbol=seed.symbol;
           }
         });
+      }
+      // v6: sync quantity and purchasePrice (gold lots updated)
+      if(saved < 6){
+        SEED_ASSETS.forEach(seed=>{
+          const a=s.assets.find(x=>x.name.toLowerCase()===seed.name.toLowerCase());
+          if(a){
+            if(seed.quantity)      a.quantity=seed.quantity;
+            if(seed.purchasePrice) a.purchasePrice=seed.purchasePrice;
+          }
+        });
+      }
+      // v7: corrected gold to 30 gr / 5154.657333 avg (removed placeholder lot)
+      if(saved < 7){
+        SEED_ASSETS.forEach(seed=>{
+          const a=s.assets.find(x=>x.name.toLowerCase()===seed.name.toLowerCase());
+          if(a){
+            a.quantity=seed.quantity;
+            a.purchasePrice=seed.purchasePrice;
+          }
+        });
+      }
+      // v8: Veldhoven mortgage phases + corrected bridge (€560) + CC debts
+      if(saved < 8){
+        s.mortgage.phases             = SEED_PHASES.map(p=>({...p}));
+        s.mortgage.bridge.amount      = SEED_BRIDGE.amount;
+        s.mortgage.bridge.startMonth  = SEED_BRIDGE.startMonth;
+        s.mortgage.bridge.duration    = SEED_BRIDGE.duration;
+        const dIds=new Set(s.debts.map(d=>d.id));
+        SEED_DEBTS.forEach(sd=>{ if(!dIds.has(sd.id)) s.debts.push({...sd}); });
       }
 
       s.settings.seedVersion=SEED_VERSION;
@@ -651,7 +795,7 @@ function saveSettings(){
 
 async function fetchFxRate(){
   try{
-    const res=await fetch('https://api.frankfurter.dev/v1/latest?from=TRY&to=EUR');
+    const res=await fetch(proxied('https://api.frankfurter.dev/v1/latest?from=TRY&to=EUR'));
     const data=await res.json();
     if(data?.rates?.EUR){
       state.settings.tryToEur=data.rates.EUR;
@@ -695,6 +839,28 @@ function addAsset(){
 
 function removeAsset(id){ state.assets=state.assets.filter(a=>a.id!==id); saveState(); }
 
+function editUnitPrice(id, spanEl){
+  const asset=state.assets.find(a=>a.id===id); if(!asset) return;
+  const input=document.createElement('input');
+  input.className='price-input';
+  input.type='number'; input.step='0.000001'; input.min='0';
+  input.value=asset.unitPrice;
+  spanEl.replaceWith(input);
+  input.focus(); input.select();
+  function commit(){
+    const val=parseFloat(input.value);
+    if(!isNaN(val)&&val>0){
+      asset.unitPrice=val;
+      asset.lastUpdated=new Date().toLocaleString(lang==='tr'?'tr-TR':'en-GB')+' (manual)';
+      saveState();
+    } else {
+      renderAssetsTable();
+    }
+  }
+  input.addEventListener('blur', commit);
+  input.addEventListener('keydown', e=>{ if(e.key==='Enter') input.blur(); if(e.key==='Escape') renderAssetsTable(); });
+}
+
 function assetValue(a){    return (a.quantity||0)*(a.unitPrice||0); }
 function assetValueEUR(a){ const v=assetValue(a); return a.currency==='TRY'?v*(state.settings.tryToEur||0):v; }
 function assetPL(a){
@@ -710,44 +876,53 @@ function assetPLEUR(a){
 // Live price fetching
 // ============================================================
 async function fetchUSDToTRY(){
-  const res=await fetch('https://api.frankfurter.dev/v1/latest?from=USD&to=TRY');
+  const res=await fetch(proxied('https://api.frankfurter.dev/v1/latest?from=USD&to=TRY'));
   const d=await res.json();
   if(d?.rates?.TRY) return d.rates.TRY;
   throw new Error('USD/TRY unavailable');
 }
 
+// canlidoviz.com item IDs for precious metals (TRY prices, no auth required)
+const CANLIDOVIZ_IDS = {'gram-altin': 32, 'gram-gumus': 20};
+
+async function fetchCanlidovizPrice(asset){
+  const itemId = CANLIDOVIZ_IDS[asset];
+  if(!itemId) throw new Error(`Unknown canlidoviz asset: ${asset}`);
+  const now = new Date();
+  const start = new Date(now); start.setDate(start.getDate()-7);
+  const fmt = d => d.toISOString().slice(0,19); // "YYYY-MM-DDTHH:MM:SS"
+  const url = `https://a.canlidoviz.com/items/history?period=DAILY&itemDataId=${itemId}&startDate=${fmt(start)}&endDate=${fmt(now)}`;
+  const res = await fetch(proxied(url));
+  const data = await res.json();
+  // Response: {"<unix_ts>": "open|high|low|close", ...}
+  const entries = Object.entries(data);
+  if(!entries.length) throw new Error(`canlidoviz: no data for ${asset}`);
+  entries.sort((a,b)=>+a[0]-+b[0]);
+  const lastClose = +entries[entries.length-1][1].split('|')[3];
+  if(isNaN(lastClose)||lastClose<=0) throw new Error(`canlidoviz: bad price for ${asset}`);
+  return lastClose;
+}
+
 async function fetchGoldGramTRY(){
-  const key=state.settings.apiKey; if(!key) throw new Error(t('alert_no_api_key'));
-  const [xau,usdTry]=await Promise.all([
-    fetch(`https://api.twelvedata.com/price?symbol=XAU/USD&apikey=${encodeURIComponent(key)}`).then(r=>r.json()),
-    fetchUSDToTRY()
-  ]);
-  if(!xau?.price||isNaN(+xau.price)) throw new Error(xau?.message||'XAU/USD failed');
-  return (+xau.price*usdTry)/31.1035;
+  return fetchCanlidovizPrice('gram-altin');
 }
 
 async function fetchSilverGramTRY(){
-  const key=state.settings.apiKey; if(!key) throw new Error(t('alert_no_api_key'));
-  const [xag,usdTry]=await Promise.all([
-    fetch(`https://api.twelvedata.com/price?symbol=XAG/USD&apikey=${encodeURIComponent(key)}`).then(r=>r.json()),
-    fetchUSDToTRY()
-  ]);
-  if(!xag?.price||isNaN(+xag.price)) throw new Error(xag?.message||'XAG/USD failed');
-  return (+xag.price*usdTry)/31.1035;
+  return fetchCanlidovizPrice('gram-gumus');
 }
 
 async function fetchTEFASPrice(code){
-  const d=new Date();
-  const ds=`${String(d.getDate()).padStart(2,'0')}.${String(d.getMonth()+1).padStart(2,'0')}.${d.getFullYear()}`;
-  const url=`https://www.tefas.gov.tr/api/DB/BindHistoryInfo?fontip=YAT&fonkod=${encodeURIComponent(code)}&bastarih=${ds}&bittarih=${ds}`;
-  const res=await fetch(url,{headers:{Referer:'https://www.tefas.gov.tr/'}});
-  const data=await res.json();
-  if(data?.data?.length){
-    const row=data.data[data.data.length-1];
-    const price=parseFloat(row.FIYAT||row.BirimPayDegeri||row.BIRIM_PAY_DEGERI);
-    if(!isNaN(price)&&price>0) return price;
-  }
-  throw new Error('Fund price not found');
+  // New TEFAS API (2026): POST /api/funds/fonBilgiGetir
+  const res = await fetch(proxied('https://www.tefas.gov.tr/api/funds/fonBilgiGetir'), {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({fonKodu: code.toUpperCase()})
+  });
+  const data = await res.json();
+  const item = data?.resultList?.[0];
+  const price = item ? parseFloat(item.sonFiyat) : NaN;
+  if(!isNaN(price) && price > 0) return price;
+  throw new Error(`TEFAS: no price for ${code}`);
 }
 
 async function fetchAssetPrice(id){
@@ -755,20 +930,12 @@ async function fetchAssetPrice(id){
   try{
     let price=null;
     if(a.type==='Gold') price=await fetchGoldGramTRY();
-    else if(a.type==='Silver'){
-      if(a.symbol){ // BIST-listed silver cert (e.g. GMS.IS) → Twelve Data
-        const key=state.settings.apiKey; if(!key){alert(t('alert_no_api_key'));return;}
-        const res=await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(a.symbol)}&apikey=${encodeURIComponent(key)}`);
-        const d=await res.json();
-        if(d?.price&&!isNaN(+d.price)) price=+d.price;
-        else throw new Error(d?.message||'price unavailable');
-      } else price=await fetchSilverGramTRY();
-    }
+    else if(a.type==='Silver') price=await fetchSilverGramTRY();
     else if(a.type==='Fund'&&a.symbol) price=await fetchTEFASPrice(a.symbol);
     else {
       if(!a.symbol){alert(t('alert_no_symbol'));return;}
       const key=state.settings.apiKey; if(!key){alert(t('alert_no_api_key'));return;}
-      const res=await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(a.symbol)}&apikey=${encodeURIComponent(key)}`);
+      const res=await fetch(proxied(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(a.symbol)}&apikey=${encodeURIComponent(key)}`));
       const data=await res.json();
       if(data?.price&&!isNaN(+data.price)) price=+data.price;
       else{alert(t('alert_fetch_failed')+(data?.message||'unknown'));return;}
@@ -795,12 +962,7 @@ async function fetchAllPrices(btn){
     try{
       if(a.type==='Gold'&&goldTRY!==null) price=goldTRY;
       else if(a.type==='Silver'){
-        if(a.symbol&&state.settings.apiKey){ // BIST silver cert
-          const res=await fetch(`https://api.twelvedata.com/price?symbol=${encodeURIComponent(a.symbol)}&apikey=${encodeURIComponent(state.settings.apiKey)}`);
-          const d=await res.json();
-          if(d?.price&&!isNaN(+d.price)) price=+d.price;
-          else throw new Error(d?.message||'price unavailable');
-        } else if(silverTRY!==null) price=silverTRY;
+        if(silverTRY!==null) price=silverTRY;
       }
       else if(a.type==='Fund'&&a.symbol) price=await fetchTEFASPrice(a.symbol);
     }catch(e){errors.push((a.symbol||a.name)+': '+e.message);}
@@ -818,10 +980,11 @@ async function fetchAllPrices(btn){
 // Debts
 // ============================================================
 function addDebt(){
-  const name  =document.getElementById('debt-name').value.trim();
-  const amount=parseFloat(document.getElementById('debt-amount').value);
+  const name    =document.getElementById('debt-name').value.trim();
+  const amount  =parseFloat(document.getElementById('debt-amount').value);
+  const currency=document.getElementById('debt-currency').value||'EUR';
   if(!name||!amount||amount<=0){alert(t('alert_name_amount'));return;}
-  state.debts.push({id:Date.now(),name,amount});
+  state.debts.push({id:Date.now(),name,amount,currency});
   document.getElementById('debt-name').value='';
   document.getElementById('debt-amount').value='';
   saveState();
@@ -831,6 +994,91 @@ function removeDebt(id){ state.debts=state.debts.filter(d=>d.id!==id); saveState
 // ============================================================
 // Mortgage
 // ============================================================
+function saveVeldhovenInputs(){
+  if(!state.veldhoven) return;
+  state.veldhoven.eindhovenSalePrice       = parseFloat(document.getElementById('vld-sale-price').value)||0;
+  state.veldhoven.eindhovenMortgageBalance = parseFloat(document.getElementById('vld-ein-balance').value)||0;
+  saveState();
+}
+
+function renderVeldhoven(){
+  const v = state.veldhoven;
+  if(!v){ document.getElementById('tab-veldhoven').innerHTML='<div class="panel"><p>Veldhoven verisi bulunamadı.</p></div>'; return; }
+
+  const optTotal = (v.options||[]).reduce((s,o)=>s+o.price, 0);
+  const totalProp = v.grondkosten + v.aanneemsom + v.meerwerkBase + optTotal;
+  const totalMort = v.mortgageMain + v.mortgageBridge;
+  const covered   = v.grondkosten + v.aanneemsom + v.meerwerkBase + v.financingCosts + v.otherCosts;
+  const buffer    = totalMort - covered;
+  const ownNeeded = Math.max(0, optTotal - buffer);
+  const mortCoversOpts = Math.min(optTotal, buffer);
+
+  // Summary cards
+  document.getElementById('vld-cards').innerHTML = [
+    {label:'Toplam Mülk Maliyeti', value: fmtEUR.format(totalProp), sub:'arsa + inşaat + meerwerk + opsiyonlar', cls:''},
+    {label:'Toplam Mortgage',       value: fmtEUR.format(totalMort), sub:`Ana: ${fmtEUR.format(v.mortgageMain)} · Köprü: ${fmtEUR.format(v.mortgageBridge)}`, cls:'positive'},
+    {label:'Mortgage Buffer',       value: fmtEUR.format(buffer),    sub:'opsiyonlar için kullanılabilir', cls: buffer>=optTotal?'positive':'warn'},
+    {label:'Kendi Katkın',          value: fmtEUR.format(ownNeeded), sub: ownNeeded>0?'kendi fonundan gerekli':'mortgage yeterli', cls: ownNeeded>0?'negative':'positive'},
+  ].map(c=>`<div class="card ${c.cls}"><div class="label">${c.label}</div><div class="value">${c.value}</div><div class="sub">${c.sub}</div></div>`).join('');
+
+  // Costs table
+  document.getElementById('vld-costs-body').innerHTML = [
+    {item:'Grondkosten (arsa)',            amt: v.grondkosten,    note:'Mortgage tarafından karşılanır'},
+    {item:'Aanneemsom (inşaat)',           amt: v.aanneemsom,     note:'Mortgage tarafından karşılanır'},
+    {item:'Meerwerk (orijinal)',           amt: v.meerwerkBase,   note:'Mortgage tarafından karşılanır'},
+    {item:'Finansman masrafları',          amt: v.financingCosts, note:'Hypotheekakte + bemiddeling'},
+    {item:'Diğer masraflar',              amt: v.otherCosts,     note:'Taxatie + aflossen lening + notaris'},
+    {item:'Opsiyonlar (seçilen)',          amt: optTotal,         note:`${fmtEUR.format(mortCoversOpts)} mortgage · ${fmtEUR.format(ownNeeded)} kendi fonun`},
+    {item:'— TOPLAM —',                   amt: totalProp + v.financingCosts + v.otherCosts, note:'', bold:true},
+    {item:'Toplam Mortgage',              amt: totalMort,        note:'Bouwdepot\'a aktarılır', bold:true},
+  ].map(r=>`<tr style="${r.bold?'font-weight:600;border-top:1px solid var(--border)':''}">
+    <td>${r.item}</td><td>${fmtEUR.format(r.amt)}</td><td style="color:var(--text-muted);font-size:.85em">${r.note}</td></tr>`).join('');
+
+  // Options table
+  document.getElementById('vld-options-body').innerHTML = (v.options||[]).map(o=>`
+    <tr><td style="font-family:monospace;font-size:.85em">${o.code}</td>
+    <td>${lang==='tr'?(o.descTR||o.descEN):o.descEN}</td>
+    <td>${fmtEUR.format(o.price)}</td></tr>`).join('');
+  document.getElementById('vld-options-total').textContent = fmtEUR.format(optTotal);
+
+  // Eindhoven sale
+  document.getElementById('vld-sale-price').value   = v.eindhovenSalePrice||'';
+  document.getElementById('vld-ein-balance').value  = v.eindhovenMortgageBalance||'';
+  const salePrice   = v.eindhovenSalePrice||0;
+  const einBalance  = v.eindhovenMortgageBalance||0;
+  const netProceeds = salePrice - v.mortgageBridge - einBalance;
+  document.getElementById('vld-sale-body').innerHTML = [
+    {label:'Eindhoven satış fiyatı',              val: salePrice,          plus:true},
+    {label:'Köprü kredisi iadesi (ABN AMRO)',      val:-v.mortgageBridge,   plus:false},
+    {label:'Eindhoven mortgage bakiyesi',          val:-einBalance,         plus:false, note: einBalance===0?'⚠ girilmedi':''},
+    {label:'NET HESABINA GEÇECEK',                 val: netProceeds,        bold:true},
+  ].map(r=>`<tr style="${r.bold?'font-weight:700;font-size:1.1em;border-top:2px solid var(--border)':''}">
+    <td>${r.label}${r.note?` <span style="color:var(--warn)">${r.note}</span>`:''}</td>
+    <td style="text-align:right;color:${r.val<0?'#ef4444':r.val>0?'#22c55e':'inherit'}">${r.val>=0?(r.bold?'':'+'):''} ${fmtEUR.format(Math.abs(r.val))}</td>
+  </tr>`).join('');
+}
+
+function renderPhasesTable(){
+  const tbody=document.getElementById('phases-tbody');
+  if(!tbody) return;
+  const phases=state.mortgage.phases||[];
+  const bridge=state.mortgage.bridge.amount||0;
+  const nowYM=new Date().toISOString().slice(0,7);
+  let activeIdx=-1;
+  phases.forEach((ph,i)=>{ if(ph.from<=nowYM) activeIdx=i; });
+  tbody.innerHTML=phases.map((ph,i)=>{
+    const label=lang==='tr'?(ph.labelTR||ph.labelEN||''):(ph.labelEN||ph.labelTR||'');
+    const isActive=i===activeIdx;
+    return `<tr style="${isActive?'font-weight:600;background:var(--panel-bg)':''}">
+      <td>${monthLabel(ph.from)}</td>
+      <td>${label}${isActive?' ◀':''}</td>
+      <td>${fmtEUR.format(ph.structureel)}</td>
+      <td>${fmtEUR.format(bridge)}</td>
+      <td>${fmtEUR.format(ph.structureel+bridge)}</td>
+    </tr>`;
+  }).join('');
+}
+
 function saveMortgage(){
   state.mortgage.current.amount      =parseFloat(document.getElementById('mort-current-amount').value)||0;
   state.mortgage.bridge.amount       =parseFloat(document.getElementById('mort-bridge-amount').value)||0;
@@ -890,12 +1138,20 @@ function addMonths(ym,n){
 function ymToIdx(ym){const[y,m]=ym.split('-').map(Number);return y*12+(m-1);}
 
 function totalAssetsEUR(){ return state.assets.reduce((s,a)=>s+assetValueEUR(a),0); }
-function totalDebtsEUR(){  return state.debts.reduce((s,d)=>s+d.amount,0); }
+function debtToEUR(d){ return d.currency==='TRY'?d.amount*(state.settings.tryToEur||0):d.amount; }
+function totalDebtsEUR(){  return state.debts.reduce((s,d)=>s+debtToEUR(d),0); }
 function netWorth(){       return totalAssetsEUR()-totalDebtsEUR(); }
 
 function monthLabel(ym){
   const[y,m]=ym.split('-').map(Number);
   return new Date(y,m-1,1).toLocaleDateString(lang==='tr'?'tr-TR':'en-GB',{month:'short',year:'numeric'});
+}
+
+function activeMortgagePhase(ym){
+  const phases=state.mortgage.phases||[];
+  let active=null;
+  for(const ph of phases){ if(ph.from<=ym) active=ph; }
+  return active;
 }
 
 function buildProjection(){
@@ -913,11 +1169,13 @@ function buildProjection(){
     const y=Math.floor(idx/12),m=(idx%12)+1;
     const ym=y+'-'+String(m).padStart(2,'0');
     const isDouble  =idx>=bStart&&idx<=bEnd;
-    const mortgage  =state.mortgage.current.amount+(isDouble?state.mortgage.bridge.amount:0);
+    const phase     =activeMortgagePhase(ym);
+    const base      =phase?phase.structureel:state.mortgage.current.amount;
+    const mortgage  =base+(isDouble?state.mortgage.bridge.amount:0);
     const totalExp  =mortgage+totalOtherExpenses;
     const net       =totalIncome-totalExp;
     cumulative+=net;
-    rows.push({ym,isDouble,totalIncome,mortgage,totalOtherExpenses,totalExp,net,cumulative});
+    rows.push({ym,isDouble,phase,totalIncome,mortgage,totalOtherExpenses,totalExp,net,cumulative});
   }
   return {rows,bridgeStart,bridgeEnd,totalIncome,totalOtherExpenses};
 }
@@ -954,14 +1212,6 @@ function renderDashboard(proj){
      value:fd?fmtEUR.format(fd.net):'—',
      sub:fd?(fd.net>=0?t('sub_positive'):t('sub_negative')):t('sub_bridge_missing'),
      cls:fd?(fd.net>=0?'positive':'negative'):'warn'},
-    {label:t('card_proj_end'),
-     value:fmtEUR.format(lr.cumulative),
-     sub:t('sub_as_of')+monthLabel(lr.ym),
-     cls:lr.cumulative>=0?'positive':'negative'},
-    {label:t('card_proj_min'),
-     value:fmtEUR.format(minC),
-     sub:minC<0?t('sub_goes_negative'):t('sub_never_negative'),
-     cls:minC<0?'negative':'positive'},
   ];
   document.getElementById('dashboardCards').innerHTML=cards.map(c=>`
     <div class="card ${c.cls}">
@@ -1010,7 +1260,7 @@ function renderAssetsTable(){
       <td>${a.name}</td>
       <td>${a.symbol||'—'}</td>
       <td>${a.type==='Cash'?'—':a.quantity}</td>
-      <td>${fmtCurExact(a.unitPrice,a.currency)}</td>
+      <td><span class="editable-price" title="Click to edit" onclick="editUnitPrice(${a.id},this)">${fmtCurExact(a.unitPrice,a.currency)}</span></td>
       <td>${a.purchasePrice?fmtCurExact(a.purchasePrice,a.currency):'—'}</td>
       <td><span class="tag cur">${a.currency}</span></td>
       <td>${fmtCur(assetValue(a),a.currency)}</td>
@@ -1030,19 +1280,25 @@ function renderDebtsTable(){
   const body=document.getElementById('debtsTableBody');
   document.getElementById('debtsEmpty').style.display=state.debts.length?'none':'block';
   body.innerHTML=state.debts.map(d=>`
-    <tr><td>${d.name}</td><td>${fmtEUR.format(d.amount)}</td>
+    <tr><td>${d.name}</td>
+    <td>${d.currency==='TRY'?fmtTRY.format(d.amount)+' (≈'+fmtEUR.format(debtToEUR(d))+')':fmtEUR.format(d.amount)}</td>
     <td><button class="danger small" onclick="removeDebt(${d.id})">${t('btn_delete')}</button></td></tr>`).join('');
 }
 
 function renderExpenseTable(){
   const body=document.getElementById('expenseTableBody');
   document.getElementById('expenseEmpty').style.display=state.expenses.length?'none':'block';
+  const total=state.expenses.reduce((s,e)=>s+e.amount,0);
   body.innerHTML=state.expenses.map(e=>`
     <tr>
       <td>${t('opt_'+e.category.toLowerCase())||e.category}</td>
       <td>${e.name}</td><td>${fmtEUR.format(e.amount)}</td>
       <td><button class="danger small" onclick="removeExpense(${e.id})">${t('btn_delete')}</button></td>
-    </tr>`).join('');
+    </tr>`).join('')+`
+    <tr style="font-weight:700;border-top:2px solid var(--border)">
+      <td colspan="2">${lang==='tr'?'Toplam Giderler':'Total Expenses'}</td>
+      <td>${fmtEUR.format(total)}</td><td></td>
+    </tr>`;
 }
 
 function renderProjectionTable(proj){
@@ -1056,7 +1312,6 @@ function renderProjectionTable(proj){
       <td>${fmtEUR.format(r.totalOtherExpenses)}</td>
       <td>${fmtEUR.format(r.totalExp)}</td>
       <td style="color:${r.net<0?'#ef4444':'#22c55e'}">${fmtEUR.format(r.net)}</td>
-      <td>${fmtEUR.format(r.cumulative)}</td>
     </tr>`).join('');
 }
 
@@ -1086,7 +1341,169 @@ function renderAll(){
   renderDebtsTable();
   renderExpenseTable();
   renderProjectionTable(proj);
+  renderPhasesTable();
+  renderVeldhoven();
+  renderPlanning();
   fillFormState();
+}
+
+// ============================================================
+// Planning Tab
+// ============================================================
+function renderPlanning(){
+  const fv = id => parseFloat(document.getElementById(id)?.value)||0;
+  const sv = id => document.getElementById(id)?.value||'';
+
+  const carProceeds   = fv('pl-car');
+  const carMonth      = sv('pl-car-month');
+  const carSave       = fv('pl-car-save');
+  const bonus         = fv('pl-bonus');
+  const holiday       = fv('pl-holiday');
+  const einSalePrice  = fv('pl-ein-sale');
+  const einMonth      = sv('pl-ein-month');
+  const doubleStart   = sv('pl-double-start');
+  const kitchen       = fv('pl-kitchen');
+  const reno          = fv('pl-reno');
+  const optOverage    = fv('pl-options-overage');
+
+  const v = state.veldhoven||{};
+  const einBalance    = v.eindhovenMortgageBalance||362305;
+  const bridgeAmt     = (state.mortgage?.bridge?.amount||560);
+  const currentMortgage = state.mortgage?.current?.amount||1896;
+
+  // Net from Eindhoven sale
+  const einNet = einSalePrice - einBalance - (v.mortgageBridge||159500);
+
+  // Starting cash: savings asset value
+  const startCash = state.assets.filter(a=>a.type==='Cash'&&a.currency==='EUR')
+    .reduce((s,a)=>s+a.quantity*a.unitPrice,0);
+
+  // Debts to clear (EUR)
+  const eurDebts = state.debts.filter(d=>d.currency==='EUR').reduce((s,d)=>s+d.amount,0);
+  const tryDebts = state.debts.filter(d=>d.currency==='TRY').reduce((s,d)=>s+debtToEUR(d),0);
+
+  // Monthly income & base expenses
+  const monthlyIncome  = state.income.reduce((s,i)=>s+i.amount,0);
+  const monthlyExp     = state.expenses.reduce((s,e)=>s+e.amount,0);
+
+  // Build month range: today → einMonth + 6
+  const now = new Date();
+  const startYM = `${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}`;
+  const endDate = new Date(einMonth+'-01');
+  endDate.setMonth(endDate.getMonth()+6);
+  const endYM = `${endDate.getFullYear()}-${String(endDate.getMonth()+1).padStart(2,'0')}`;
+
+  const months = [];
+  let cur = startYM;
+  while(cur <= endYM){
+    months.push(cur);
+    const [y,m] = cur.split('-').map(Number);
+    const next = m===12?`${y+1}-01`:`${y}-${String(m+1).padStart(2,'0')}`;
+    cur = next;
+  }
+
+  // TRY debt months (from config)
+  const tryDebtMonths = {
+    '2026-07': state.debts.find(d=>d.id===4001) ? debtToEUR(state.debts.find(d=>d.id===4001)) : 0,
+    '2026-08': state.debts.find(d=>d.id===4002) ? debtToEUR(state.debts.find(d=>d.id===4002)) : 0,
+    '2026-09': state.debts.find(d=>d.id===4003) ? debtToEUR(state.debts.find(d=>d.id===4003)) : 0,
+  };
+
+  const fmt = n => fmtEUR.format(n);
+  let cash = startCash;
+  let rows = [];
+  let carSold = false;
+
+  for(const ym of months){
+    const events = [];
+    let cashIn = 0, cashOut = 0;
+
+    // Regular income
+    cashIn += monthlyIncome;
+
+    // Base expenses (mortgage handled separately)
+    let baseExp = monthlyExp;
+    if(carSold) baseExp -= carSave; // car gone: save €800/month
+
+    // Mortgage
+    const isDouble = ym >= doubleStart && ym <= einMonth;
+    const phase = activeMortgagePhase(ym);
+    const mortgageOut = isDouble
+      ? (phase?.structureel||currentMortgage) + bridgeAmt
+      : currentMortgage;
+
+    cashOut += baseExp + mortgageOut;
+
+    // One-time events
+    if(ym === carMonth){
+      cashIn += carProceeds;
+      events.push(`🚗 Car sale +€${fmtEUR.format(carProceeds)}`);
+      carSold = true;
+    }
+    if(ym === '2027-02'){
+      cashIn += bonus;
+      events.push(`🎉 Bonus +${fmt(bonus)}`);
+    }
+    if(ym === '2027-05'){
+      cashIn += holiday;
+      events.push(`✈️ Holiday budget +${fmt(holiday)}`);
+    }
+    if(tryDebtMonths[ym]){
+      cashOut += tryDebtMonths[ym];
+      events.push(`💳 TRY debt −€${fmtEUR.format(tryDebtMonths[ym])}`);
+    }
+    if(ym === einMonth){
+      cashIn += einNet;
+      cashOut += kitchen + reno + optOverage;
+      events.push(`🏠 Eindhoven sale +€${fmtEUR.format(einNet)}`);
+      events.push(`🔨 Kitchen+Reno+Options −€${fmtEUR.format(kitchen+reno+optOverage)}`);
+    }
+
+    const net = cashIn - cashOut;
+    cash += net;
+
+    rows.push({ym, events, cashIn, cashOut, net, cash, isDouble});
+  }
+
+  // Summary cards
+  const minCash = Math.min(...rows.map(r=>r.cash));
+  const finalCash = rows[rows.length-1]?.cash||0;
+  const doubleRows = rows.filter(r=>r.isDouble);
+  const avgDoubleDef = doubleRows.length ? doubleRows.reduce((s,r)=>s+r.net,0)/doubleRows.length : 0;
+
+  document.getElementById('planning-summary').innerHTML = `
+    <div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:8px">
+      <div class="card" style="min-width:160px">
+        <div class="card-label">Starting Cash</div>
+        <div class="card-value" style="color:var(--accent)">${fmtEUR.format(startCash)}</div>
+      </div>
+      <div class="card" style="min-width:160px">
+        <div class="card-label">Eindhoven Net Cash</div>
+        <div class="card-value" style="color:${einNet>0?'var(--accent)':'var(--danger)'}">${fmtEUR.format(einNet)}</div>
+      </div>
+      <div class="card" style="min-width:160px">
+        <div class="card-label">Lowest Cash Point</div>
+        <div class="card-value" style="color:${minCash<0?'var(--danger)':'var(--accent)'}">${fmtEUR.format(minCash)}</div>
+      </div>
+      <div class="card" style="min-width:160px">
+        <div class="card-label">Avg. Monthly (Double Period)</div>
+        <div class="card-value" style="color:${avgDoubleDef<0?'var(--danger)':'var(--accent)'}">${fmtEUR.format(avgDoubleDef)}</div>
+      </div>
+      <div class="card" style="min-width:160px">
+        <div class="card-label">Final Cash (after delivery)</div>
+        <div class="card-value" style="color:${finalCash<0?'var(--danger)':'var(--accent)'}">${fmtEUR.format(finalCash)}</div>
+      </div>
+    </div>`;
+
+  document.getElementById('planning-tbody').innerHTML = rows.map(r=>`
+    <tr class="${r.isDouble?'double':''} ${r.cash<0?'row-negative':''}">
+      <td>${monthLabel(r.ym)}</td>
+      <td style="font-size:0.8em;color:var(--muted)">${r.events.join('<br>')||''}</td>
+      <td style="color:var(--accent)">${fmt(r.cashIn)}</td>
+      <td style="color:var(--danger)">${fmt(r.cashOut)}</td>
+      <td style="color:${r.net<0?'var(--danger)':'var(--accent)'};font-weight:600">${fmt(r.net)}</td>
+      <td style="font-weight:700;color:${r.cash<0?'var(--danger)':'var(--text)'}">${fmt(r.cash)}</td>
+    </tr>`).join('');
 }
 
 // ============================================================
