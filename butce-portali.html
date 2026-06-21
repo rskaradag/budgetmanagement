@@ -898,9 +898,11 @@ function buildProjection(){
 // ============================================================
 // Formatters
 // ============================================================
-const fmtEUR=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
-const fmtTRY=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2});
-function fmtCur(v,cur){ return cur==='TRY'?fmtTRY.format(v):fmtEUR.format(v); }
+const fmtEUR     =new Intl.NumberFormat('tr-TR',{style:'currency',currency:'EUR',maximumFractionDigits:0});
+const fmtTRY     =new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',maximumFractionDigits:2});
+const fmtTRYExact=new Intl.NumberFormat('tr-TR',{style:'currency',currency:'TRY',minimumFractionDigits:2,maximumFractionDigits:6});
+function fmtCur(v,cur)     { return cur==='TRY'?fmtTRY.format(v):fmtEUR.format(v); }
+function fmtCurExact(v,cur){ return cur==='TRY'?fmtTRYExact.format(v):fmtEUR.format(v); }
 function fmtPL(v,cur){
   const cls=v>=0?'pl-pos':'pl-neg';
   const sign=v>=0?'+':'';
@@ -981,8 +983,8 @@ function renderAssetsTable(){
       <td>${a.name}</td>
       <td>${a.symbol||'—'}</td>
       <td>${a.type==='Cash'?'—':a.quantity}</td>
-      <td>${fmtCur(a.unitPrice,a.currency)}</td>
-      <td>${a.purchasePrice?fmtCur(a.purchasePrice,a.currency):'—'}</td>
+      <td>${fmtCurExact(a.unitPrice,a.currency)}</td>
+      <td>${a.purchasePrice?fmtCurExact(a.purchasePrice,a.currency):'—'}</td>
       <td><span class="tag cur">${a.currency}</span></td>
       <td>${fmtCur(assetValue(a),a.currency)}</td>
       <td>${fmtEUR.format(assetValueEUR(a))}</td>
