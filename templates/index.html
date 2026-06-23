@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Management</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<header>
+  <div>
+    <h1 id="hdr-title">💰 Budget Management</h1>
+    <p id="hdr-subtitle">Income · Expenses · Assets · Mortgage Tracker</p>
+  </div>
+  <div class="top-actions">
+    <span id="eurTryBadge">1 € = … ₺</span>
+    <button class="lang active" id="btn-lang-en" onclick="setLanguage('en')">EN</button>
+    <button class="lang" id="btn-lang-tr" onclick="setLanguage('tr')">TR</button>
+    <button class="secondary" id="btn-backup" onclick="exportData()">Backup (JSON)</button>
+  </div>
+</header>
+
+<nav>
+  <button class="tabbtn active" data-tab="dashboard"  id="nav-dashboard">Overview</button>
+  <button class="tabbtn"        data-tab="income"     id="nav-income">Income</button>
+  <button class="tabbtn"        data-tab="assets"     id="nav-assets">Assets</button>
+  <button class="tabbtn"        data-tab="debts"      id="nav-debts">Debts</button>
+  <button class="tabbtn"        data-tab="mortgage"   id="nav-mortgage">Mortgage</button>
+  <button class="tabbtn"        data-tab="expenses"   id="nav-expenses">Expenses</button>
+  <button class="tabbtn"        data-tab="projection" id="nav-projection">Projection</button>
+  <button class="tabbtn"        data-tab="veldhoven"  id="nav-veldhoven">Veldhoven</button>
+  <button class="tabbtn"        data-tab="planning"   id="nav-planning">Planning</button>
+  <button class="tabbtn"        data-tab="journal"    id="nav-journal">Journal</button>
+</nav>
+
+<main>
+
+<!-- DASHBOARD -->
+<section class="tab active" id="tab-dashboard">
+  <div class="cards" id="dashboardCards"></div>
+  <div class="grid2">
+    <div class="panel">
+      <h2 id="chart-cum-title">Cumulative Net Worth Estimate</h2>
+      <div class="hint" id="chart-cum-hint">Projection from current net worth based on monthly net</div>
+      <canvas id="savingsChart" height="220"></canvas>
+    </div>
+    <div class="panel">
+      <h2 id="chart-net-title">Monthly Net Status</h2>
+      <div class="hint" id="chart-net-hint">Orange bars = double mortgage months</div>
+      <canvas id="netChart" height="220"></canvas>
+    </div>
+  </div>
+</section>
+
+<!-- INCOME -->
+<section class="tab" id="tab-income">
+  <div class="panel">
+    <h2 id="income-title">Monthly Income</h2>
+    <div class="hint" id="income-hint">Add your regular income sources</div>
+    <div class="form-row">
+      <div class="field"><label id="lbl-person">Person</label>
+        <select id="inc-person">
+          <option value="Me"     id="opt-me">Me</option>
+          <option value="Spouse" id="opt-spouse">Spouse</option>
+          <option value="Other"  id="opt-other">Other</option>
+        </select>
+      </div>
+      <div class="field"><label id="lbl-inc-desc">Description</label><input id="inc-name" placeholder="e.g. Net Salary"></div>
+      <div class="field"><label id="lbl-inc-amount">Monthly Amount (€)</label><input id="inc-amount" type="number" min="0" step="10"></div>
+      <button id="btn-add-income" onclick="addIncome()">Add</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th id="th-inc-person">Person</th><th id="th-inc-desc">Description</th>
+        <th id="th-inc-amount">Amount</th><th></th>
+      </tr></thead>
+      <tbody id="incomeTableBody"></tbody>
+    </table></div>
+    <div id="incomeEmpty" class="empty">No income added yet.</div>
+  </div>
+</section>
+
+<!-- ASSETS -->
+<section class="tab" id="tab-assets">
+  <div class="panel">
+    <h2 id="asset-settings-title">Auto Price Settings</h2>
+    <div class="hint" id="asset-settings-hint">TRY/EUR rate is fetched automatically via the API. You can also update it manually.</div>
+    <div class="form-row">
+      <div class="field"><label id="lbl-try-eur">TRY → EUR Rate</label><input id="settings-fxrate" type="number" step="0.00001" placeholder="0.0188"></div>
+      <button class="secondary" id="btn-update-rate" onclick="fetchFxRate()">Update Rate (Live)</button>
+    </div>
+    <div class="hint" id="fxRateInfo"></div>
+    <button id="btn-update-all" onclick="fetchAllPrices(this)" style="margin-top:4px;">⟳ Update All Asset Prices</button>
+  </div>
+  <div class="panel">
+    <h2 id="assets-title">Assets</h2>
+    <div class="hint" id="assets-hint">Add cash, fund, stock, gold, or silver. Enter purchase price to track P&amp;L.</div>
+    <div class="form-row">
+      <div class="field"><label id="lbl-asset-type">Type</label>
+        <select id="asset-type" onchange="toggleAssetFields()">
+          <option value="Cash"   id="opt-cash">Cash</option>
+          <option value="Fund"   id="opt-fund">Fund</option>
+          <option value="Stock"  id="opt-stock">Stock</option>
+          <option value="Gold"   id="opt-gold">Gold</option>
+          <option value="Silver" id="opt-silver">Silver</option>
+        </select>
+      </div>
+      <div class="field"><label id="lbl-asset-name">Name</label><input id="asset-name" placeholder="e.g. Savings / ASML / PHE Fund"></div>
+      <div class="field" id="asset-symbol-wrap" style="display:none"><label id="lbl-asset-symbol">Symbol (optional)</label><input id="asset-symbol" placeholder="e.g. ASML.AS, PHE"></div>
+      <div class="field" id="asset-qty-wrap" style="display:none"><label id="lbl-asset-qty">Qty / Grams</label><input id="asset-qty" type="number" min="0" step="0.0001"></div>
+      <div class="field"><label id="asset-price-label">Amount (€)</label><input id="asset-price" type="number" min="0" step="0.000001"></div>
+      <div class="field" id="asset-purchase-wrap" style="display:none"><label id="lbl-purchase-price">Purchase Price</label><input id="asset-purchase" type="number" min="0" step="0.000001"></div>
+      <div class="field"><label id="lbl-asset-currency">Currency</label>
+        <select id="asset-currency"><option>EUR</option><option>TRY</option></select>
+      </div>
+      <button id="btn-add-asset" onclick="addAsset()">Add</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th id="th-a-type">Type</th><th id="th-a-name">Name</th><th id="th-a-symbol">Symbol</th>
+        <th id="th-a-qty">Qty</th><th id="th-a-unit-price">Unit Price</th>
+        <th id="th-a-purchase">Purchase Price</th><th id="th-a-currency">Currency</th>
+        <th id="th-a-total">Total Value</th><th id="th-a-eur">EUR Value</th>
+        <th id="th-a-pl">P&amp;L</th><th id="th-a-pl-eur">P&amp;L (EUR)</th>
+        <th id="th-a-updated">Last Updated</th><th></th>
+      </tr></thead>
+      <tbody id="assetsTableBody"></tbody>
+    </table></div>
+    <div id="assetsEmpty" class="empty">No assets added yet.</div>
+  </div>
+</section>
+
+<!-- DEBTS -->
+<section class="tab" id="tab-debts">
+  <div class="panel">
+    <h2 id="debts-title">Debts</h2>
+    <div class="hint" id="debts-hint">Credit card, loans, etc. — counted as negative in net worth</div>
+    <div class="form-row">
+      <div class="field"><label id="lbl-debt-desc">Description</label><input id="debt-name" placeholder="e.g. Credit Card"></div>
+      <div class="field"><label id="lbl-debt-amount">Amount</label><input id="debt-amount" type="number" min="0" step="10"></div>
+      <div class="field"><label id="lbl-debt-currency">Currency</label><select id="debt-currency"><option value="EUR">EUR</option><option value="TRY">TRY</option></select></div>
+      <button id="btn-add-debt" onclick="addDebt()">Add</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th id="th-d-desc">Description</th><th id="th-d-amount">Amount</th><th></th>
+      </tr></thead>
+      <tbody id="debtsTableBody"></tbody>
+    </table></div>
+    <div id="debtsEmpty" class="empty">No debts added yet.</div>
+  </div>
+</section>
+
+<!-- MORTGAGE -->
+<section class="tab" id="tab-mortgage">
+  <div class="panel">
+    <h2 id="mortgage-current-title">Current Home Mortgage</h2>
+    <div class="hint" id="mortgage-current-hint">The mortgage you are currently paying</div>
+    <div class="form-row">
+      <div class="field"><label id="lbl-current-mortgage">Monthly Payment (€)</label><input id="mort-current-amount" type="number" min="0" step="10"></div>
+    </div>
+  </div>
+  <div class="panel">
+    <h2 id="mortgage-bridge-title">Construction (Bridge) Mortgage</h2>
+    <div class="hint" id="mortgage-bridge-hint">Additional bridge mortgage during double-payment period</div>
+    <div class="form-row">
+      <div class="field"><label id="lbl-bridge-amount">Monthly Payment (€)</label><input id="mort-bridge-amount" type="number" min="0" step="10"></div>
+      <div class="field"><label id="lbl-bridge-start">Start Month</label><input id="mort-bridge-start" type="month"></div>
+      <div class="field"><label id="lbl-bridge-duration">Duration (months)</label><input id="mort-bridge-duration" type="number" min="1" max="36" step="1"></div>
+    </div>
+    <div class="hint" id="bridgeRangeText"></div>
+    <button id="btn-save-mortgage" onclick="saveMortgage()">Save</button>
+  </div>
+  <div class="panel">
+    <h2 id="mortgage-phases-title">Veldhoven Construction Phases</h2>
+    <div class="hint" id="mortgage-phases-hint">Monthly payment increases as construction milestones are reached</div>
+    <table>
+      <thead>
+        <tr>
+          <th id="th-ph-from">From</th>
+          <th id="th-ph-phase">Milestone</th>
+          <th id="th-ph-struct">Structureel</th>
+          <th id="th-ph-bridge">+ Bridge</th>
+          <th id="th-ph-total">Total</th>
+        </tr>
+      </thead>
+      <tbody id="phases-tbody"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- EXPENSES -->
+<section class="tab" id="tab-expenses">
+  <div class="panel">
+    <h2 id="expenses-title">Monthly Expenses</h2>
+    <div class="hint" id="expenses-hint">Regular monthly expenses excluding mortgage</div>
+    <div class="form-row">
+      <div class="field"><label id="lbl-exp-category">Category</label>
+        <select id="exp-category">
+          <option value="Grocery"      id="opt-grocery">Grocery</option>
+          <option value="Utility"      id="opt-utility">Utility</option>
+          <option value="Insurance"    id="opt-insurance">Insurance</option>
+          <option value="Transport"    id="opt-transport">Transport</option>
+          <option value="Construction" id="opt-construction">Construction Extra</option>
+          <option value="Other"        id="opt-exp-other">Other</option>
+        </select>
+      </div>
+      <div class="field"><label id="lbl-exp-desc">Description</label><input id="exp-name" placeholder="e.g. Electricity"></div>
+      <div class="field"><label id="lbl-exp-amount">Monthly Amount (€)</label><input id="exp-amount" type="number" min="0" step="5"></div>
+      <button id="btn-add-expense" onclick="addExpense()">Add</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th id="th-e-category">Category</th><th id="th-e-desc">Description</th>
+        <th id="th-e-amount">Amount</th><th></th>
+      </tr></thead>
+      <tbody id="expenseTableBody"></tbody>
+    </table></div>
+    <div id="expenseEmpty" class="empty">No expenses added yet.</div>
+  </div>
+</section>
+
+<!-- PROJECTION -->
+<section class="tab" id="tab-projection">
+  <div class="panel">
+    <h2 id="proj-title">Monthly Projection</h2>
+    <div class="hint" id="proj-hint">Auto-calculated from today to 6 months after double mortgage ends. Start: Net Worth (Assets − Debts)</div>
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th id="th-p-month">Month</th><th id="th-p-period">Period</th>
+        <th id="th-p-income">Total Income</th><th id="th-p-mortgage">Mortgage</th>
+        <th id="th-p-other">Other Exp.</th><th id="th-p-total">Total Exp.</th>
+        <th id="th-p-net">Net</th>
+      </tr></thead>
+      <tbody id="projectionTableBody"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- VELDHOVEN -->
+<section class="tab" id="tab-veldhoven">
+  <div class="panel">
+    <h2 id="vld-title-costs">Veldhoven — Kosten &amp; Financiering</h2>
+    <div class="cards" id="vld-cards"></div>
+    <div class="table-wrap"><table>
+      <thead><tr><th id="vld-th-item">Kalem</th><th id="vld-th-amount">Tutar</th><th id="vld-th-note">Not</th></tr></thead>
+      <tbody id="vld-costs-body"></tbody>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h2 id="vld-title-options">Seçilen Opsiyonlar (Meerwerk)</h2>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Kod</th><th id="vld-th-desc">Açıklama</th><th id="vld-th-price">Fiyat (BTW dahil)</th></tr></thead>
+      <tbody id="vld-options-body"></tbody>
+      <tfoot><tr><td colspan="2"><strong id="vld-options-total-lbl">Toplam</strong></td><td id="vld-options-total" style="font-weight:600"></td></tr></tfoot>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h2>Noter Günü Para Akışı</h2>
+    <div class="hint">Noterde €697.000 bouwdepot'a aktarılır — senin hesabına nakit gelmez, her kalem direkt ilgili tarafa gider</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Kalem</th><th>Tutar</th><th>Nereye</th></tr></thead>
+      <tbody id="vld-notaris-body"></tbody>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h2 id="vld-title-sale">Eindhoven Satışı — Nakit Hesabı</h2>
+    <div class="hint" id="vld-sale-hint">Mevcut ev satıldığında hesabına geçecek net tutar</div>
+    <div class="form-row">
+      <div class="field"><label id="vld-lbl-sale-price">Satış Fiyatı (€)</label><input id="vld-sale-price" type="number" min="0" step="1000"></div>
+      <div class="field"><label id="vld-lbl-ein-balance">Eindhoven Mortgage Bakiyesi (€)</label><input id="vld-ein-balance" type="number" min="0" step="1000"></div>
+    </div>
+    <button onclick="saveVeldhovenInputs()" id="vld-btn-save">Güncelle</button>
+    <div class="table-wrap" style="margin-top:1rem"><table>
+      <tbody id="vld-sale-body"></tbody>
+    </table></div>
+  </div>
+</section>
+
+<!-- JOURNAL -->
+<section class="tab" id="tab-journal">
+  <div class="panel">
+    <h2>İşlem Günlüğü</h2>
+    <div class="hint">Günlük gelir, gider ve yatırım kayıtları (tarayıcıda saklanır)</div>
+    <div class="form-row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">
+      <div class="field"><label>Tarih</label><input id="jrn-date" type="date"></div>
+      <div class="field"><label>Tür</label>
+        <select id="jrn-type">
+          <option value="expense">Gider</option>
+          <option value="income">Gelir</option>
+          <option value="investment">Yatırım</option>
+        </select>
+      </div>
+      <div class="field"><label>Kategori</label>
+        <select id="jrn-category">
+          <option value="Market">Market</option>
+          <option value="Fatura">Fatura</option>
+          <option value="Ulaşım">Ulaşım</option>
+          <option value="Sağlık">Sağlık</option>
+          <option value="Giyim">Giyim</option>
+          <option value="Eğlence">Eğlence</option>
+          <option value="Restoran">Restoran</option>
+          <option value="Borç Ödemesi">Borç Ödemesi</option>
+          <option value="Maaş">Maaş</option>
+          <option value="Kira Geliri">Kira Geliri</option>
+          <option value="Yatırım">Yatırım</option>
+          <option value="Diğer">Diğer</option>
+        </select>
+      </div>
+      <div class="field"><label>Açıklama</label><input id="jrn-desc" placeholder="ör. Jumbo market alışverişi" style="width:200px"></div>
+      <div class="field"><label>Tutar</label><input id="jrn-amount" type="number" min="0" step="0.01" style="width:110px"></div>
+      <div class="field"><label>Para Birimi</label>
+        <select id="jrn-currency">
+          <option value="EUR">EUR €</option>
+          <option value="TRY">TRY ₺</option>
+        </select>
+      </div>
+      <button onclick="addTransaction()">Ekle</button>
+    </div>
+
+    <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap;align-items:center">
+      <div class="field" style="margin:0"><label>Ay filtrele</label><input id="jrn-filter-month" type="month" oninput="renderJournal()"></div>
+      <div class="field" style="margin:0"><label>Tür</label>
+        <select id="jrn-filter-type" onchange="renderJournal()">
+          <option value="">Tümü</option>
+          <option value="expense">Gider</option>
+          <option value="income">Gelir</option>
+          <option value="investment">Yatırım</option>
+        </select>
+      </div>
+      <button class="secondary" onclick="document.getElementById('jrn-filter-month').value='';document.getElementById('jrn-filter-type').value='';renderJournal()">Filtreyi Temizle</button>
+    </div>
+
+    <div id="jrn-summary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
+
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Tarih</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th><th></th>
+      </tr></thead>
+      <tbody id="jrn-body"></tbody>
+    </table></div>
+    <div id="jrn-empty" class="empty">Henüz kayıt eklenmedi.</div>
+  </div>
+</section>
+
+<!-- PLANNING -->
+<section class="tab" id="tab-planning">
+  <div class="panel">
+    <h2>Cash Flow Planning</h2>
+    <div class="hint">Key financial milestones from now until Veldhoven delivery — edit inputs and click Recalculate</div>
+
+    <div class="form-row" style="flex-wrap:wrap;gap:12px;margin-bottom:16px">
+      <div class="field"><label>Bonus — Feb 2027 (€)</label><input id="pl-bonus" type="number" value="5000" min="0" step="500"></div>
+      <div class="field"><label>Holiday budget saved — May 2027 (€)</label><input id="pl-holiday" type="number" value="4500" min="0" step="500"></div>
+      <div class="field"><label>Eindhoven sale price (€)</label><input id="pl-ein-sale" type="number" value="560000" min="0" step="5000"></div>
+      <div class="field"><label>Eindhoven sale month</label><input id="pl-ein-month" type="month" value="2027-12"></div>
+      <div class="field"><label>Double mortgage start</label><input id="pl-double-start" type="month" value="2026-11"></div>
+      <div class="field"><label>Notary month (noter günü)</label><input id="pl-notary-month" type="month" value="2026-09"></div>
+      <div class="field"><label>Kitchen cost (€)</label><input id="pl-kitchen" type="number" value="20000" min="0" step="500"></div>
+      <div class="field"><label>Renovation cost (€)</label><input id="pl-reno" type="number" value="20000" min="0" step="500"></div>
+      <div class="field"><label>Options overage (€)</label><input id="pl-options-overage" type="number" value="4000" min="0" step="100"></div>
+      <button onclick="renderPlanning()" style="align-self:flex-end">Recalculate</button>
+    </div>
+
+    <div id="planning-summary"></div>
+    <div class="table-wrap" style="margin-top:16px"><table id="planning-table">
+      <thead><tr>
+        <th>Month</th><th>Event</th><th>Cash In (€)</th><th>Cash Out (€)</th><th>Aylık Net (€)</th>
+      </tr></thead>
+      <tbody id="planning-tbody"></tbody>
+    </table></div>
+  </div>
+</section>
+
+</main>
+
+<footer id="footer-el">Data stored in SQLite database · loaded: <span id="lastSaved">—</span></footer>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

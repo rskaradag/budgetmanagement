@@ -131,6 +131,7 @@
   <button class="tabbtn"        data-tab="projection" id="nav-projection">Projection</button>
   <button class="tabbtn"        data-tab="veldhoven"  id="nav-veldhoven">Veldhoven</button>
   <button class="tabbtn"        data-tab="planning"   id="nav-planning">Planning</button>
+  <button class="tabbtn"        data-tab="journal"    id="nav-journal">Journal</button>
 </nav>
 
 <main>
@@ -358,6 +359,14 @@
     </table></div>
   </div>
   <div class="panel">
+    <h2>Noter Günü Para Akışı</h2>
+    <div class="hint">Noterde €697.000 bouwdepot'a aktarılır — senin hesabına nakit gelmez, her kalem direkt ilgili tarafa gider</div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Kalem</th><th>Tutar</th><th>Nereye</th></tr></thead>
+      <tbody id="vld-notaris-body"></tbody>
+    </table></div>
+  </div>
+  <div class="panel">
     <h2 id="vld-title-sale">Eindhoven Satışı — Nakit Hesabı</h2>
     <div class="hint" id="vld-sale-hint">Mevcut ev satıldığında hesabına geçecek net tutar</div>
     <div class="form-row">
@@ -371,6 +380,72 @@
   </div>
 </section>
 
+<!-- JOURNAL -->
+<section class="tab" id="tab-journal">
+  <div class="panel">
+    <h2>İşlem Günlüğü</h2>
+    <div class="hint">Günlük gelir, gider ve yatırım kayıtları</div>
+    <div class="form-row" style="flex-wrap:wrap;gap:10px;align-items:flex-end">
+      <div class="field"><label>Tarih</label><input id="jrn-date" type="date"></div>
+      <div class="field"><label>Tür</label>
+        <select id="jrn-type">
+          <option value="expense">Gider</option>
+          <option value="income">Gelir</option>
+          <option value="investment">Yatırım</option>
+        </select>
+      </div>
+      <div class="field"><label>Kategori</label>
+        <select id="jrn-category">
+          <option value="Market">Market</option>
+          <option value="Fatura">Fatura</option>
+          <option value="Ulaşım">Ulaşım</option>
+          <option value="Sağlık">Sağlık</option>
+          <option value="Giyim">Giyim</option>
+          <option value="Eğlence">Eğlence</option>
+          <option value="Restoran">Restoran</option>
+          <option value="Borç Ödemesi">Borç Ödemesi</option>
+          <option value="Maaş">Maaş</option>
+          <option value="Kira Geliri">Kira Geliri</option>
+          <option value="Yatırım">Yatırım</option>
+          <option value="Diğer">Diğer</option>
+        </select>
+      </div>
+      <div class="field"><label>Açıklama</label><input id="jrn-desc" placeholder="ör. Jumbo market alışverişi" style="width:200px"></div>
+      <div class="field"><label>Tutar</label><input id="jrn-amount" type="number" min="0" step="0.01" style="width:110px"></div>
+      <div class="field"><label>Para Birimi</label>
+        <select id="jrn-currency">
+          <option value="EUR">EUR €</option>
+          <option value="TRY">TRY ₺</option>
+        </select>
+      </div>
+      <button onclick="addTransaction()">Ekle</button>
+    </div>
+
+    <div style="display:flex;gap:10px;margin:12px 0;flex-wrap:wrap;align-items:center">
+      <div class="field" style="margin:0"><label>Ay filtrele</label><input id="jrn-filter-month" type="month" oninput="renderJournal()"></div>
+      <div class="field" style="margin:0"><label>Tür</label>
+        <select id="jrn-filter-type" onchange="renderJournal()">
+          <option value="">Tümü</option>
+          <option value="expense">Gider</option>
+          <option value="income">Gelir</option>
+          <option value="investment">Yatırım</option>
+        </select>
+      </div>
+      <button class="secondary" onclick="document.getElementById('jrn-filter-month').value='';document.getElementById('jrn-filter-type').value='';renderJournal()">Filtreyi Temizle</button>
+    </div>
+
+    <div id="jrn-summary" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px"></div>
+
+    <div class="table-wrap"><table>
+      <thead><tr>
+        <th>Tarih</th><th>Tür</th><th>Kategori</th><th>Açıklama</th><th>Tutar</th><th></th>
+      </tr></thead>
+      <tbody id="jrn-body"></tbody>
+    </table></div>
+    <div id="jrn-empty" class="empty">Henüz kayıt eklenmedi.</div>
+  </div>
+</section>
+
 <!-- PLANNING -->
 <section class="tab" id="tab-planning">
   <div class="panel">
@@ -378,24 +453,22 @@
     <div class="hint">Key financial milestones from now until Veldhoven delivery — edit inputs and click Recalculate</div>
 
     <div class="form-row" style="flex-wrap:wrap;gap:12px;margin-bottom:16px">
-      <div class="field"><label>Car sale proceeds (€)</label><input id="pl-car" type="number" value="15000" min="0" step="500"></div>
-      <div class="field"><label>Car sale month</label><input id="pl-car-month" type="month" value="2026-08"></div>
-      <div class="field"><label>Monthly saving after car sale (€)</label><input id="pl-car-save" type="number" value="800" min="0" step="50"></div>
       <div class="field"><label>Bonus — Feb 2027 (€)</label><input id="pl-bonus" type="number" value="5000" min="0" step="500"></div>
       <div class="field"><label>Holiday budget saved — May 2027 (€)</label><input id="pl-holiday" type="number" value="4500" min="0" step="500"></div>
       <div class="field"><label>Eindhoven sale price (€)</label><input id="pl-ein-sale" type="number" value="560000" min="0" step="5000"></div>
       <div class="field"><label>Eindhoven sale month</label><input id="pl-ein-month" type="month" value="2027-12"></div>
       <div class="field"><label>Double mortgage start</label><input id="pl-double-start" type="month" value="2026-11"></div>
+      <div class="field"><label>Notary month (noter günü)</label><input id="pl-notary-month" type="month" value="2026-09"></div>
       <div class="field"><label>Kitchen cost (€)</label><input id="pl-kitchen" type="number" value="20000" min="0" step="500"></div>
       <div class="field"><label>Renovation cost (€)</label><input id="pl-reno" type="number" value="20000" min="0" step="500"></div>
-      <div class="field"><label>Options overage (€)</label><input id="pl-options-overage" type="number" value="19792" min="0" step="100"></div>
+      <div class="field"><label>Options overage (€)</label><input id="pl-options-overage" type="number" value="4000" min="0" step="100"></div>
       <button onclick="renderPlanning()" style="align-self:flex-end">Recalculate</button>
     </div>
 
     <div id="planning-summary"></div>
     <div class="table-wrap" style="margin-top:16px"><table id="planning-table">
       <thead><tr>
-        <th>Month</th><th>Event</th><th>Cash In (€)</th><th>Cash Out (€)</th><th>Monthly Net (€)</th><th>Cumulative Cash (€)</th>
+        <th>Month</th><th>Event</th><th>Cash In (€)</th><th>Cash Out (€)</th><th>Aylık Net (€)</th>
       </tr></thead>
       <tbody id="planning-tbody"></tbody>
     </table></div>
@@ -654,6 +727,7 @@ function defaultState(){
       phases:  SEED_PHASES.map(p=>({...p}))
     },
     expenses: SEED_EXPENSES.map(e=>({...e})),
+    transactions: [],
     veldhoven: SEED_VELDHOVEN ? {...SEED_VELDHOVEN} : null,
     settings: {apiKey:_cfg.apiKey||'', tryToEur:1/53, fxLastUpdated:'', seedVersion:SEED_VERSION}
   };
@@ -992,6 +1066,73 @@ function addDebt(){
 function removeDebt(id){ state.debts=state.debts.filter(d=>d.id!==id); saveState(); }
 
 // ============================================================
+// Journal
+// ============================================================
+function addTransaction(){
+  const date    = document.getElementById('jrn-date').value;
+  const type    = document.getElementById('jrn-type').value;
+  const category= document.getElementById('jrn-category').value;
+  const desc    = document.getElementById('jrn-desc').value.trim();
+  const amount  = parseFloat(document.getElementById('jrn-amount').value);
+  const currency= document.getElementById('jrn-currency').value;
+  if(!date||!desc||!amount||amount<=0){ alert('Tarih, açıklama ve tutar zorunlu.'); return; }
+  if(!state.transactions) state.transactions=[];
+  state.transactions.push({id:Date.now(), date, type, category, desc, amount, currency});
+  state.transactions.sort((a,b)=>b.date.localeCompare(a.date));
+  document.getElementById('jrn-desc').value='';
+  document.getElementById('jrn-amount').value='';
+  saveState();
+  renderJournal();
+}
+
+function removeTransaction(id){
+  state.transactions=state.transactions.filter(t=>t.id!==id);
+  saveState(); renderJournal();
+}
+
+function renderJournal(){
+  if(!state.transactions) state.transactions=[];
+  const filterMonth = document.getElementById('jrn-filter-month')?.value||'';
+  const filterType  = document.getElementById('jrn-filter-type')?.value||'';
+
+  let rows = [...state.transactions].sort((a,b)=>b.date.localeCompare(a.date));
+  if(filterMonth) rows = rows.filter(r=>r.date.startsWith(filterMonth));
+  if(filterType)  rows = rows.filter(r=>r.type===filterType);
+
+  const typeLabel = {expense:'Gider',income:'Gelir',investment:'Yatırım'};
+  const typeColor = {expense:'#ef4444',income:'#22c55e',investment:'#60a5fa'};
+
+  // Summary
+  const toEur = r => r.currency==='TRY' ? r.amount*(state.settings?.tryToEur||1/53) : r.amount;
+  const sumIncome     = rows.filter(r=>r.type==='income').reduce((s,r)=>s+toEur(r),0);
+  const sumExpense    = rows.filter(r=>r.type==='expense').reduce((s,r)=>s+toEur(r),0);
+  const sumInvestment = rows.filter(r=>r.type==='investment').reduce((s,r)=>s+toEur(r),0);
+  const net = sumIncome - sumExpense;
+
+  document.getElementById('jrn-summary').innerHTML = [
+    {label:'Toplam Gelir',   val:sumIncome,     color:'#22c55e'},
+    {label:'Toplam Gider',   val:-sumExpense,   color:'#ef4444'},
+    {label:'Toplam Yatırım', val:sumInvestment, color:'#60a5fa'},
+    {label:'Net',            val:net,           color: net>=0?'#22c55e':'#ef4444'},
+  ].map(c=>`<div class="card"><div class="label">${c.label}</div>
+    <div class="value" style="color:${c.color}">${c.val>=0?'+':''}${fmtEUR.format(c.val)}</div></div>`).join('');
+
+  document.getElementById('jrn-empty').style.display = rows.length?'none':'block';
+  document.getElementById('jrn-body').innerHTML = rows.map(r=>`
+    <tr>
+      <td style="white-space:nowrap">${r.date}</td>
+      <td><span style="color:${typeColor[r.type]||'inherit'};font-weight:600">${typeLabel[r.type]||r.type}</span></td>
+      <td>${r.category||''}</td>
+      <td>${r.desc}</td>
+      <td style="white-space:nowrap;text-align:right;color:${r.type==='expense'?'#ef4444':r.type==='income'?'#22c55e':'#60a5fa'}">
+        ${r.type==='income'?'+':'−'}${r.currency==='TRY'?fmtTRY.format(r.amount):fmtEUR.format(r.amount)}
+        ${r.currency==='TRY'?`<span style="color:var(--muted);font-size:.8em">(≈${fmtEUR.format(toEur(r))})</span>`:''}
+      </td>
+      <td><button class="danger small" onclick="removeTransaction(${r.id})">Sil</button></td>
+    </tr>`).join('');
+}
+
+// ============================================================
 // Mortgage
 // ============================================================
 function saveVeldhovenInputs(){
@@ -1010,8 +1151,8 @@ function renderVeldhoven(){
   const totalMort = v.mortgageMain + v.mortgageBridge;
   const covered   = v.grondkosten + v.aanneemsom + v.meerwerkBase + v.financingCosts + v.otherCosts;
   const buffer    = totalMort - covered;
-  const ownNeeded = Math.max(0, optTotal - buffer);
-  const mortCoversOpts = Math.min(optTotal, buffer);
+  const mortCoversOpts = Math.min(optTotal, v.meerwerkBase + buffer);
+  const ownNeeded = Math.max(0, optTotal - v.meerwerkBase - buffer);
 
   // Summary cards
   document.getElementById('vld-cards').innerHTML = [
@@ -1027,7 +1168,7 @@ function renderVeldhoven(){
     {item:'Aanneemsom (inşaat)',           amt: v.aanneemsom,     note:'Mortgage tarafından karşılanır'},
     {item:'Meerwerk (orijinal)',           amt: v.meerwerkBase,   note:'Mortgage tarafından karşılanır'},
     {item:'Finansman masrafları',          amt: v.financingCosts, note:'Hypotheekakte + bemiddeling'},
-    {item:'Diğer masraflar',              amt: v.otherCosts,     note:'Taxatie + aflossen lening + notaris'},
+    {item:'Diğer masraflar',              amt: v.otherCosts,     note:'Taxatie + aflossen lening + notaris + yeminli tercüman (€400)'},
     {item:'Opsiyonlar (seçilen)',          amt: optTotal,         note:`${fmtEUR.format(mortCoversOpts)} mortgage · ${fmtEUR.format(ownNeeded)} kendi fonun`},
     {item:'— TOPLAM —',                   amt: totalProp + v.financingCosts + v.otherCosts, note:'', bold:true},
     {item:'Toplam Mortgage',              amt: totalMort,        note:'Bouwdepot\'a aktarılır', bold:true},
@@ -1040,6 +1181,39 @@ function renderVeldhoven(){
     <td>${lang==='tr'?(o.descTR||o.descEN):o.descEN}</td>
     <td>${fmtEUR.format(o.price)}</td></tr>`).join('');
   document.getElementById('vld-options-total').textContent = fmtEUR.format(optTotal);
+
+  // Notaris cash flow table
+  const bemiddeling = 3950;
+  const notarisKosten = 850;
+  const aflopendKrediet = 9882;
+  const aanneemsom = v.aanneemsom;
+  const meerwerkBudget = v.meerwerkBase;
+  const bouwdepotTotal = v.mortgageMain + v.mortgageBridge;
+  const bouwdepotBuffer = bouwdepotTotal - (v.grondkosten||0) - bemiddeling - notarisKosten - (v.otherCosts||0) - (v.aanneemsom||0) - meerwerkBudget;
+  document.getElementById('vld-notaris-body').innerHTML = [
+    {label:'① TOPLAM LENING — bouwdepota girer',   val: bouwdepotTotal,    note:'ABN AMRO\'dan (ana + köprü)', section:true},
+    {label:'② NOTER GÜNÜ — anında ödenir',         val: null,              note:'', section:true},
+    {label:'   Grondkosten (arsa devri)',           val:-v.grondkosten,     note:'→ Whoon — arsa sana geçer'},
+    {label:'   Bemiddeling + advies',               val:-bemiddeling,       note:'→ HypoMaxx B.V.'},
+    {label:'   Notariskosten',                      val:-notarisKosten,     note:'→ PPH Notarissen, Oss'},
+    {label:'   Aflopend krediet (mevcut kredi)',    val:-aflopendKrediet,   note:'→ ABN AMRO — kapatılır'},
+    {label:'   Taxatie + Tercüman + Diğer',        val:-(v.otherCosts||0), note:'→ Depot\'tan karşılanır (taxatie €850 + aflossen €9.882 + tercüman €400)'},
+    {label:'③ İNŞAAT BOYUNCA — aşamalarda çekilir', val: null,             note:'', section:true},
+    {label:'   Aanneemsom (7 inşaat aşaması)',      val:-aanneemsom,        note:'→ Whoon — her aşamada fatura'},
+    {label:'   Meerwerk base (mutfak + uitbouw)',   val:-meerwerkBudget,    note:'→ Whoon / Huysinc'},
+    {label:'④ KALAN BUFFER',                        val: bouwdepotBuffer,   note: bouwdepotBuffer>0?'Opsiyon aşımı buradan karşılanır':'⚠ Yetmez, kendi fonun gerekir', bold:true},
+    {label:'⑤ SENİN HESABINA NAKIT',               val: 0,                 note:'❌ Noter günü nakit gelmez', bold:true},
+    {label:'⑥ NOTER SONRASI — nakit akışı',          val: null,              note:'', section:true},
+    {label:'   Bouwdepot buffer (elime geçen)',       val: bouwdepotBuffer,        note:'Noter günü bouwdepot fazlası'},
+    {label:'   Sanitair %25 opdracht (Huysinc)',     val:-(v.sanitairTotal*0.25), note:`Toplam €${v.sanitairTotal.toLocaleString('nl')} → kalan %75 oplevering'de`},
+    {label:'   Keuken %25 opdracht (Huysinc)',       val:-(v.keukenTotal*0.25),   note:`Toplam €${v.keukenTotal.toLocaleString('nl')} → kalan %75 teslimattan 5 gün önce`},
+    {label:'   NET POZİSYON',                        val: bouwdepotBuffer - (v.sanitairTotal*0.25 + v.keukenTotal*0.25), note: bouwdepotBuffer - (v.sanitairTotal*0.25 + v.keukenTotal*0.25) > 0 ? '✅ Opdracht ödemeleri karşılandı' : '⚠ Ek fon gerekir', bold:true},
+  ].map(r=> r.section ? `<tr style="background:var(--panel-bg);font-weight:600"><td colspan="3" style="padding-top:10px;color:var(--accent)">${r.label}</td></tr>`
+    : `<tr style="${r.bold?'font-weight:700;border-top:2px solid var(--border)':''}">
+    <td>${r.label}</td>
+    <td style="text-align:right;color:${r.val===0?'var(--muted)':r.val<0?'#ef4444':'#22c55e'};white-space:nowrap">${r.val!==null?(r.val>0?'+':'')+fmtEUR.format(r.val):''}</td>
+    <td style="color:var(--muted);font-size:.85em">${r.note}</td>
+  </tr>`).join('');
 
   // Eindhoven sale
   document.getElementById('vld-sale-price').value   = v.eindhovenSalePrice||'';
@@ -1344,6 +1518,7 @@ function renderAll(){
   renderPhasesTable();
   renderVeldhoven();
   renderPlanning();
+  renderJournal();
   fillFormState();
 }
 
@@ -1354,9 +1529,6 @@ function renderPlanning(){
   const fv = id => parseFloat(document.getElementById(id)?.value)||0;
   const sv = id => document.getElementById(id)?.value||'';
 
-  const carProceeds   = fv('pl-car');
-  const carMonth      = sv('pl-car-month');
-  const carSave       = fv('pl-car-save');
   const bonus         = fv('pl-bonus');
   const holiday       = fv('pl-holiday');
   const einSalePrice  = fv('pl-ein-sale');
@@ -1365,6 +1537,7 @@ function renderPlanning(){
   const kitchen       = fv('pl-kitchen');
   const reno          = fv('pl-reno');
   const optOverage    = fv('pl-options-overage');
+  const notaryMonth   = sv('pl-notary-month');
 
   const v = state.veldhoven||{};
   const einBalance    = v.eindhovenMortgageBalance||362305;
@@ -1373,6 +1546,10 @@ function renderPlanning(){
 
   // Net from Eindhoven sale
   const einNet = einSalePrice - einBalance - (v.mortgageBridge||159500);
+
+  // Bouwdepot buffer (noter günü elime geçen)
+  const bouwdepotTotal = (v.mortgageMain||537500) + (v.mortgageBridge||159500);
+  const bouwdepotBuffer = bouwdepotTotal - (v.grondkosten||0) - 3950 - 850 - (v.otherCosts||0) - (v.aanneemsom||0) - (v.meerwerkBase||0);
 
   // Starting cash: savings asset value
   const startCash = state.assets.filter(a=>a.type==='Cash'&&a.currency==='EUR')
@@ -1412,7 +1589,6 @@ function renderPlanning(){
   const fmt = n => fmtEUR.format(n);
   let cash = startCash;
   let rows = [];
-  let carSold = false;
 
   for(const ym of months){
     const events = [];
@@ -1423,7 +1599,6 @@ function renderPlanning(){
 
     // Base expenses (mortgage handled separately)
     let baseExp = monthlyExp;
-    if(carSold) baseExp -= carSave; // car gone: save €800/month
 
     // Mortgage
     const isDouble = ym >= doubleStart && ym <= einMonth;
@@ -1435,10 +1610,15 @@ function renderPlanning(){
     cashOut += baseExp + mortgageOut;
 
     // One-time events
-    if(ym === carMonth){
-      cashIn += carProceeds;
-      events.push(`🚗 Car sale +€${fmtEUR.format(carProceeds)}`);
-      carSold = true;
+    if(ym === notaryMonth){
+      cashIn  += bouwdepotBuffer;
+      cashOut += 400; // yeminli tercüman
+      cashOut += (v.sanitairTotal||0) * 0.25;
+      cashOut += (v.keukenTotal||0)   * 0.25;
+      events.push(`🏛 Bouwdepot buffer +${fmt(bouwdepotBuffer)}`);
+      events.push(`📋 Sanitair %25 −${fmt((v.sanitairTotal||0)*0.25)}`);
+      events.push(`🍳 Keuken %25 −${fmt((v.keukenTotal||0)*0.25)}`);
+      events.push(`🔏 Tercüman −€400`);
     }
     if(ym === '2027-02'){
       cashIn += bonus;
@@ -1501,8 +1681,7 @@ function renderPlanning(){
       <td style="font-size:0.8em;color:var(--muted)">${r.events.join('<br>')||''}</td>
       <td style="color:var(--accent)">${fmt(r.cashIn)}</td>
       <td style="color:var(--danger)">${fmt(r.cashOut)}</td>
-      <td style="color:${r.net<0?'var(--danger)':'var(--accent)'};font-weight:600">${fmt(r.net)}</td>
-      <td style="font-weight:700;color:${r.cash<0?'var(--danger)':'var(--text)'}">${fmt(r.cash)}</td>
+      <td style="color:${r.net<0?'var(--danger)':'var(--accent)'};font-weight:700">${fmt(r.net)}</td>
     </tr>`).join('');
 }
 
@@ -1512,9 +1691,25 @@ function renderPlanning(){
 applyTranslations();
 toggleAssetFields();
 renderAll();
+document.getElementById('jrn-date').value = new Date().toISOString().slice(0,10);
 if(state.assets.some(a=>a.currency==='TRY')){
   fetchAllPrices(null).catch(()=>{});
 }
+</script>
+<script>
+// Auto-reload when butce-portali.html changes (requires proxy.py running on :8421)
+(function(){
+  let lastMtime = null;
+  async function check(){
+    try {
+      const r = await fetch('http://localhost:8421/mtime');
+      const {mtime} = await r.json();
+      if(lastMtime === null){ lastMtime = mtime; return; }
+      if(mtime !== lastMtime){ location.reload(); }
+    } catch(e){}
+  }
+  setInterval(check, 2000);
+})();
 </script>
 </body>
 </html>

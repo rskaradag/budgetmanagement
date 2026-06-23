@@ -1,2 +1,10 @@
 config.js
 .DS_Store
+
+# Private financial data — never commit
+budget.db
+init_db.py
+
+# Python cache
+__pycache__/
+*.pyc
